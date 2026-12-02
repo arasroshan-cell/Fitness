@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Fitness v5.28</title>
+<title>Fitness v5.29</title>
 <style>
 /* v5.14 "Midnight Aurora" refresh: Boss found the old warm-brown/single-amber theme flat
    (83 uses of one amber tone, 33 of one burnt-orange, against one dark-brown background - real
@@ -111,7 +111,7 @@ body{background:var(--bg);color:var(--txt);font-family:"IBM Plex Sans",-apple-sy
 .setdel{background:none;border:none;color:var(--dim);font-size:11px;padding:2px;margin-top:3px;cursor:pointer;display:block;width:100%}
 .dbadge{font-size:9px;font-weight:800;color:var(--amb);background:var(--abg);padding:1px 5px;border-radius:4px;display:block;text-align:center}
 .fbadge{font-size:8px;font-weight:800;color:var(--red);background:var(--rbg);padding:1px 4px;border-radius:4px;display:block;text-align:center;margin-top:2px;letter-spacing:.3px}
-.nin{width:62px;padding:11px 6px;border:1px solid var(--c3);border-radius:10px;font-size:20px;font-weight:800;font-family:"Barlow",sans-serif;background:var(--c2);color:var(--txt);text-align:center;-webkit-appearance:none;transition:border-color .2s}
+.nin{width:76px;padding:11px 4px;border:1px solid var(--c3);border-radius:10px;font-size:20px;font-weight:800;font-family:"Barlow",sans-serif;background:var(--c2);color:var(--txt);text-align:center;-webkit-appearance:none;transition:border-color .2s}
 .nin:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 2px var(--cbg)}
 .nin:disabled{opacity:.25}
 .nin-lbl{font-size:10px;color:var(--mut);text-align:center;margin-top:2px;font-weight:600}
@@ -244,6 +244,98 @@ textarea.genin{resize:none}
 .ex-search:focus{outline:none;border-color:var(--cyan)}
 .chart-wrap{background:var(--c2);border-radius:12px;padding:12px;margin-top:8px}
 .chart-label{font-size:10px;color:var(--mut);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+/* v5.29 focus mode + Today hero */
+#focus{position:fixed;inset:0;z-index:1000;background:var(--bg);display:none;flex-direction:column;max-width:480px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));overflow:hidden}
+body.focus-on{overflow:hidden}
+body.focus-on .sticky-wrap,body.focus-on .rest-bubble{display:none!important}
+.fc-top{display:flex;align-items:center;gap:10px;padding:4px 0 10px}
+.fc-x{width:40px;height:40px;border-radius:12px;border:1px solid var(--c3);background:var(--c1);color:var(--mut);font-size:18px;cursor:pointer;flex-shrink:0}
+.fc-top-mid{flex:1;min-width:0}
+.fc-day{font-size:11px;color:var(--mut);font-weight:800;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-dots{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.fc-dot{width:9px;height:9px;border-radius:50%;background:var(--c3)}
+.fc-dot.opt{opacity:.55}
+.fc-dot.done{background:var(--grn);opacity:1}
+.fc-dot.skip{background:transparent;border:1px solid var(--dim)}
+.fc-dot.cur{background:var(--txt);box-shadow:0 0 0 3px rgba(231,236,244,.18)}
+.fc-top-r{text-align:right;flex-shrink:0}
+.fc-elapsed{font-family:"Barlow",sans-serif;font-weight:800;font-size:16px;color:var(--cyan)}
+.fc-tone{margin-top:4px;font-size:9px;font-weight:800;letter-spacing:1px;color:var(--mut);background:var(--c1);border:1px solid var(--c3);border-radius:6px;padding:3px 6px;cursor:pointer}
+.fc-body{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.fc-ex{padding-top:6px}
+.fc-badges{display:flex;gap:6px;flex-wrap:wrap}
+.fc-b{font-size:10px;font-weight:800;letter-spacing:1px;padding:4px 8px;border-radius:6px;background:var(--c2);color:var(--mut)}
+.fc-b.cy{background:var(--cbg);color:var(--cyan)}.fc-b.rd{background:var(--rbg);color:var(--red)}.fc-b.gr{background:var(--gbg);color:var(--grn)}
+.fc-name{font-family:"Barlow",sans-serif;font-weight:900;font-size:34px;line-height:1.02;text-transform:uppercase;letter-spacing:-.3px;margin-top:12px;color:var(--txt)}
+.fc-setn{font-family:"Barlow",sans-serif;font-weight:900;font-size:22px;color:var(--cyan);margin-top:8px;letter-spacing:.5px}
+.fc-setn span{color:var(--dim)}
+.fc-meta{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.4}
+.fc-ladder{display:flex;gap:6px;margin-top:12px;overflow-x:auto;padding-bottom:2px}
+.fc-lad{flex:0 0 auto;min-width:64px;padding:7px 9px;border-radius:12px;background:var(--c1);border:1px solid var(--c3);display:flex;flex-direction:column;gap:1px}
+.fc-lad span{font-size:9px;font-weight:800;letter-spacing:1px;color:var(--dim)}
+.fc-lad b{font-family:"Barlow",sans-serif;font-size:14px;font-weight:800;color:var(--mut);white-space:nowrap}
+.fc-lad i{font-style:normal;font-size:11px;color:var(--grn);height:13px}
+.fc-lad.cur{border-color:var(--cyan);background:var(--cbg)}.fc-lad.cur b{color:var(--txt)}.fc-lad.cur i{color:var(--cyan)}
+.fc-lad.done b{color:var(--grn)}
+.fc-target{margin-top:auto;padding-top:18px}
+.fc-target-l{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--mut);margin-bottom:10px}
+.fc-step{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.fc-pm{width:64px;height:76px;border-radius:18px;border:1px solid var(--c3);background:var(--c1);color:var(--txt);font-size:34px;font-weight:300;cursor:pointer;flex-shrink:0;touch-action:manipulation}
+.fc-pm:active{background:var(--c2);transform:scale(.96)}
+.fc-num{flex:1;display:flex;align-items:baseline;justify-content:center;gap:6px;background:var(--c1);border:1px solid var(--c3);border-radius:18px;height:76px;padding:0 8px;overflow:hidden}
+.fc-num input{width:100%;min-width:0;background:none;border:none;color:var(--txt);font-family:"Barlow",sans-serif;font-weight:900;font-size:46px;text-align:right;outline:none;padding:0;line-height:76px;-webkit-appearance:none;-moz-appearance:textfield}
+.fc-num input::-webkit-outer-spin-button,.fc-num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.fc-num span{font-size:14px;color:var(--mut);font-weight:700;white-space:nowrap;flex-shrink:0;min-width:34px}
+.fc-cue{font-size:12px;color:var(--amb);line-height:1.4;margin-top:2px}
+.fc-bottom{padding-top:12px}
+.fc-done{width:100%;height:68px;border:none;border-radius:20px;background:linear-gradient(135deg,var(--cyan),#1FB3A0);color:#04110F;font-family:"Barlow",sans-serif;font-weight:900;font-size:24px;letter-spacing:1.5px;cursor:pointer;box-shadow:0 6px 30px rgba(45,212,191,.35);touch-action:manipulation}
+.fc-done:active{transform:scale(.98)}
+.fc-row{display:flex;gap:8px;margin-top:10px}
+.fc-ghost{flex:1;width:100%;margin-top:8px;padding:12px 8px;border-radius:14px;border:1px solid var(--c3);background:none;color:var(--mut);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.fc-row .fc-ghost{margin-top:0}
+.fc-pain{color:var(--red);border-color:var(--rbr,var(--c3))}
+.fc-shake{animation:fcShake .35s}
+@keyframes fcShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.fc-choice{display:grid;gap:10px;margin-top:auto;padding-top:16px}
+.fc-choice button{padding:18px;border-radius:16px;border:1px solid var(--c3);background:var(--c1);color:var(--txt);font-family:"Barlow",sans-serif;font-weight:800;font-size:20px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.fc-choice span{font-family:"IBM Plex Sans",sans-serif;font-size:12px;color:var(--mut);font-weight:600}
+.fc-verdict{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:8px;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--vc) 22%,transparent),transparent 70%);border-radius:24px}
+.fc-word{font-family:"Barlow",sans-serif;font-weight:900;font-size:64px;line-height:1;letter-spacing:-1px;margin-top:10px}
+.fc-pop{animation:fcPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fcPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.fc-line{font-size:17px;font-weight:700;color:var(--txt);margin-top:12px;line-height:1.35;max-width:330px}
+.fc-sub{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.4}
+.fc-rir{margin-top:16px;width:100%}
+.fc-rir-l{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--mut);margin-bottom:8px}
+.fc-rir-b{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fc-rir-b button{height:52px;border-radius:14px;border:1px solid var(--c3);background:var(--c1);color:var(--txt);font-family:"Barlow",sans-serif;font-weight:900;font-size:22px;cursor:pointer}
+.fc-rir-b button.on{border-color:var(--cyan);background:var(--cbg);color:var(--cyan)}
+.fc-rest{position:relative;width:150px;height:150px;margin:16px auto 0}
+.fc-ring{width:150px;height:150px}
+.fc-ring circle{transition:stroke-dashoffset .25s linear}
+.fc-rest-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fc-rest-num{font-family:"Barlow",sans-serif;font-weight:900;font-size:38px;color:var(--txt)}
+.fc-rest-l{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--mut)}
+.fc-next{margin-top:auto;width:100%;padding:14px;border-radius:16px;background:var(--c1);border:1px solid var(--c3);text-align:left}
+.fc-next-l{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--mut)}
+.fc-next-v{font-family:"Barlow",sans-serif;font-weight:900;font-size:26px;color:var(--txt);margin-top:2px}
+.fc-coach{font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--amb);margin-top:4px}
+.fc-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.fc-stats{display:flex;gap:10px;margin-top:22px;width:100%}
+.fc-stats div{flex:1;background:var(--c1);border:1px solid var(--c3);border-radius:14px;padding:12px 4px}
+.fc-stats b{display:block;font-family:"Barlow",sans-serif;font-size:26px;font-weight:900;color:var(--txt)}
+.fc-stats span{font-size:10px;color:var(--mut);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.fc-go{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Barlow",sans-serif;font-weight:900;font-size:110px;color:var(--bg);background:var(--cyan);animation:fcGo .9s ease-out forwards;pointer-events:none;letter-spacing:-2px}
+@keyframes fcGo{0%{opacity:0;transform:scale(1.3)}15%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0}}
+.hero-go{width:100%;margin-top:12px;padding:18px 16px;border:none;border-radius:18px;background:linear-gradient(135deg,var(--cyan),#1FB3A0);color:#04110F;font-family:"Barlow",sans-serif;font-weight:900;font-size:21px;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 26px rgba(45,212,191,.3);text-align:left;display:flex;justify-content:space-between;align-items:center}
+.hero-go small{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:12px;font-weight:700;letter-spacing:0;opacity:.75;margin-top:2px}
+.hero-go b{font-size:30px;line-height:1}
+.fold{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.fold .cs{margin:0}
+.exb.done-c{opacity:.75;cursor:pointer}
+.exb.lst{cursor:pointer;padding-top:12px;padding-bottom:12px}
+.exb.lst:active{background:var(--c2)}
+@media (prefers-reduced-motion:reduce){.fc-pop,.fc-go,.fc-shake{animation:none}}
 </style>
 </head>
 <body>
@@ -251,7 +343,7 @@ textarea.genin{resize:none}
 <div class="hdr">
   <div class="hdr-toprow">
     <div class="ht">Fitness</div>
-    <div class="vtag" title="build 2026-12-02">v5.28</div>
+    <div class="vtag" title="build 2026-12-03">v5.29</div>
   </div>
   <div class="hs" id="hsub">Loading...</div>
   <div class="mrow">
@@ -331,12 +423,17 @@ const DAYS=[
        {name:'Captain\u2019s chair leg raise',r:'10\u201315',inputType:'bodyweight',primaryMuscles:['Abs'],secondaryMuscles:['Core'],
         nt:'Back flat against the pad \u2014 exhale as you lift, never hold your breath \u00b7 lower slowly, no swinging'}]}
   ]},
-  {label:'Upper body',focus:'Shoulders \u00b7 Back \u00b7 Legs second hit',time:'~10\u201311am',ex:[
+  {label:'Upper body',focus:'Shoulders \u00b7 Back \u00b7 Arms \u00b7 Legs second hit',time:'~10\u201311am',ex:[
     {n:'Pull-ups (unassisted)',s:3,r:'Max reps',nt:'',priority:'must',noweight:true,inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',primaryMuscles:['Lats'],secondaryMuscles:['Biceps','Mid-back'],tip:'Full extension at the bottom, drive your elbows down and back \u2014 no kipping or swinging.'},
     {n:'Dips (chest-focused, forward lean)',s:3,r:'8\u201312',nt:'Lower chest \u2014 lean forward, elbows flared \u00b7 exhale on push \u2014 never hold breath',priority:'must',compound:true,inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',primaryMuscles:['Lower chest'],secondaryMuscles:['Triceps','Front delts'],tip:'Lean forward and let your elbows flare \u2014 staying upright turns this into a triceps move instead.'},
     {n:'Seated cable row',s:4,r:'8\u201312',nt:'Exhale as you pull \u2014 no breath holding',priority:'must',compound:true,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Mid-back'],secondaryMuscles:['Lats','Biceps','Traps'],tip:'Chest up, pull to your lower ribs \u2014 if your lower back is rounding, drop the weight.'},
     {n:'Lateral raises',ss:'A',s:5,r:'12\u201320',nt:'Superset with rear delt fly \u2014 go straight into it, rest after the pair \u00b7 last set to failure',priority:'must',compound:false,inputType:'weight',wlabel:'Per dumbbell (each hand)',primaryMuscles:['Side delts'],secondaryMuscles:[],tip:'Lead with your elbows, not your hands \u2014 stop at shoulder height, don\u2019t swing it up.'},
     {n:'Rear delt machine fly',ss:'A',s:3,r:'12\u201320',nt:'Second half of the superset \u00b7 last set to failure',priority:'must',compound:false,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Rear delts'],secondaryMuscles:['Traps'],tip:'Reverse pec-deck: chest on the pad, arms long, sweep back until your hands line up with your shoulders \u2014 squeeze the back of the shoulder, exhale as you open.'},
+    /* v5.29, Boss's request: "dumbbell triceps extension, the 90 degree thing" = lying DB extension
+       (upper arms vertical, 90 degrees to the body). Placed on Upper as a second weekly triceps hit,
+       supersetted with the alternating DB curl (moved here from off-plan) - arms are most of "big". */
+    {n:'Lying DB triceps extension',ss:'C',s:3,r:'10\u201315',nt:'Superset with dumbbell curl \u2014 go straight into it, rest after the pair \u00b7 last set to failure \u00b7 exhale as you press, never hold your breath',priority:'must',compound:false,inputType:'weight',wlabel:'Per dumbbell (each hand)',primaryMuscles:['Triceps (long head)'],secondaryMuscles:['Triceps (lateral/medial)'],tip:'Lie on a flat bench, arms straight up over your shoulders (90\u00b0 to your body), palms facing each other. Upper arms stay still \u2014 bend only at the elbows, lower the dumbbells slowly beside your head, then press back up.'},
+    {n:'Dumbbell curl (alternating)',ss:'C',s:3,r:'10\u201315',nt:'Second half of the superset \u00b7 last set to failure',priority:'must',compound:false,inputType:'weight',wlabel:'Per dumbbell (each hand)',primaryMuscles:['Biceps (long head)'],secondaryMuscles:[],tip:'Full supination at the top \u2014 rotate your palm up as you curl, not just lift straight.'},
     {n:'Machine hip thrust',s:3,r:'10\u201312',nt:'Second weekly hit for glutes \u00b7 Hip extension, not a squat or deadlift pattern \u2014 shoulders/upper back on the pad, drive through your heels, exhale on the push, never hold breath',priority:'must',compound:true,inputType:'weight',wlabel:'Plates loaded (hip thrust machine)',primaryMuscles:['Glutes'],secondaryMuscles:['Hamstrings'],tip:'Chin tucked, ribs down \u2014 squeeze the glutes hard at the top, don\u2019t hyperextend your lower back to get there.'},
     {n:'Leg extension (machine)',ss:'B',s:3,r:'12\u201315',nt:'Superset with leg curl \u2014 second weekly hit for quads \u00b7 last set to failure',priority:'optional',compound:false,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Quads'],secondaryMuscles:[],tip:'Controlled tempo, brief pause at the top \u2014 momentum here just skips the muscle doing the work.'},
     {n:'Seated leg curl',ss:'B',s:3,r:'10\u201315',nt:'Second half of the superset \u2014 second weekly hit for hamstrings \u00b7 last set to failure',priority:'optional',compound:false,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Hamstrings'],secondaryMuscles:[],tip:'Full range, controlled tempo \u2014 don\u2019t bounce out of the stretch at the bottom.'},
@@ -360,9 +457,9 @@ const OFFPLAN_EXERCISES=[
     {n:'Hip adduction machine',s:3,r:'15',nt:'Same machine as abduction, opposite direction \u2014 light and controlled',priority:'optional',compound:false,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Adductors'],secondaryMuscles:[],tip:'Same machine as abduction, opposite direction \u2014 light and controlled here too.'},
     {n:'Cable pull-through',s:3,r:'12',nt:'Continuous cable tension, not a bar on your spine \u2014 controlled hip hinge, exhale on the way up, never hold breath',priority:'optional',compound:true,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Lower back'],secondaryMuscles:['Glutes','Hamstrings'],tip:'Push your hips back, not down \u2014 this is a hinge, not a squat.'},
     {n:'Arnold press',s:3,r:'8\u201312',nt:'',priority:'optional',compound:true,inputType:'weight',wlabel:'Per dumbbell (each hand)',primaryMuscles:['Front delts'],secondaryMuscles:['Side delts','Triceps'],tip:'Rotate through the full twist smoothly \u2014 palms face you at the bottom, face forward at the top.'},
-    {n:'Dumbbell curl (alternating)',s:3,r:'12',nt:'Standard supinated curl \u2014 Pull day already covers barbell + hammer',priority:'optional',compound:false,inputType:'weight',wlabel:'Per dumbbell (each hand)',primaryMuscles:['Biceps (long head)'],secondaryMuscles:[],tip:'Full supination at the top \u2014 rotate your palm up as you curl, not just lift straight.'}
 ];
 const SUBS={
+  'Lying DB triceps extension':['EZ-bar skull crusher','Overhead tricep extension','Cable tricep pushdown'],
   'Bench press':['DB flat chest press','Machine chest press','Smith machine bench press'],
   'Incline DB press':['Incline machine press','Incline BB press','High-to-low cable fly','Incline press (Smith machine)'],
   'Machine chest fly':['Cable fly','DB fly','Pec deck','Low to high cable fly'],
@@ -2048,7 +2145,10 @@ function togDone(dl,ei,si){
       const orig=findExDef(getTrackName(dl,ei))||findExDef(WS[dl].ex[ei].origName);
       const isCompound=orig?orig.compound!==false:true;
       const partner=supersetPartnerIdx(dl,ei);
-      startRestTimer(partner>ei?15:(isCompound?150:75));
+      /* v5.29: the warm-up/feeler set before the top set is deliberately light - a full 150s rest after
+         it only adds time (Boss: "value time vs effort"). 60s, or the 15s superset switch. */
+      const effT=getEffType(dl,ei);const topI=effT==='weight'?getTopSetIdx(WS[dl].ex[ei],effT):0;
+      startRestTimer(partner>ei?15:(topI>0&&si<topI?60:(isCompound?150:75)));
     }
   }
   if(WS[dl].infoOpen===ei)WS[dl].infoOpen=null;
@@ -2201,6 +2301,7 @@ function liveCoachAdjust(dl,ei,si){
     s[valueField]=String(projected);
   });
 }
+function togOpenDone(dl,ei){if(!WS[dl])return;WS[dl].openDone=Object.assign({},WS[dl].openDone,{[ei]:!(WS[dl].openDone&&WS[dl].openDone[ei])});renderToday();}
 function addSet(dl,ei){
   if(!WS[dl])return;
   WS[dl].ex[ei].sets.push({w:'',r:'',pw:'',pr:'',done:false,isDrop:false});
@@ -2968,7 +3069,7 @@ function healthSummaryExport(){
     navigator.share({title:'Health summary '+todayKey(),text}).catch(()=>showTextModal('Health summary',text));
   }else{showTextModal('Health summary',text);}
 }
-const APP_VERSION='v5.28';
+const APP_VERSION='v5.29';
 function checkUpdate(){
   if(!navigator.onLine)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(txt=>{
@@ -3127,6 +3228,436 @@ async function injectWeather(){
   el.outerHTML=wx;
 }
 
+/* ===== v5.29 FOCUS MODE: one set at a time, a verdict in your face, auto rest, auto next =====
+   Boss: "auto timer and auto set weight rep decider. It tells you in your face that you failed or
+   good. After every set it decides next and pushes you to limits." It drives the SAME session state
+   (WS) and the SAME functions the list uses - updSet, togDone (which runs the live coach and starts
+   the rest timer), setRIR, chooseExType, saveSession - so the coaching logic stays in one place and
+   the list and focus views can never disagree. Tone defaults to his choice (drill sergeant) but drops
+   to calm automatically on an Amber day or after the pain button - pushing through pain is never
+   the message. */
+let _activeGd=null,_activeSeqIdx=null;
+let _focus={open:false,phase:'set',ei:null,si:null,target:null,verdict:null,goFlash:false,lock:null,tick:null,restArmed:false,line:null};
+const COACH_TONES=['drill','commanding','calm'];
+function getCoachTone(){const t=getProfile().coachTone;return COACH_TONES.includes(t)?t:'drill';}
+function effectiveCoachTone(dl){
+  const ws=dl&&WS[dl];
+  if(isAmberActiveToday()||(ws&&ws.calmCoach))return 'calm';
+  return getCoachTone();
+}
+function cycleCoachTone(){const p=getProfile();p.coachTone=COACH_TONES[(COACH_TONES.indexOf(getCoachTone())+1)%COACH_TONES.length];saveProfile(p);renderFocus();}
+const COACH_LINES={
+  warm:{drill:['Warm-up done. Now the real work.','That was the easy part. Stop smiling.','Blood\u2019s moving. Now earn it.'],commanding:['Warm-up done. Top set next.','Primed. Now the work set.'],calm:['Warm-up done \u2014 nice and easy.','Good, you\u2019re warm.']},
+  hit:{drill:['Target met. That\u2019s the minimum, not a medal.','Done. Don\u2019t celebrate. Next.','That\u2019s the job. Do it again.'],commanding:['On target. Next.','Hit. Keep the standard.'],calm:['Right on target \u2014 well done.','Spot on.']},
+  beat:{drill:['More than asked. The weight goes up. No arguing.','You were holding back. Not any more.','Good. The bar just got heavier.'],commanding:['Above target. Load goes up.','Beat it. Coach is raising the bar.'],calm:['Above target \u2014 the next set adjusts up.','Strong set.']},
+  easy:{drill:['Too easy. You lied to the bar. Heavier. Now.','That was a warm-up with extra steps. Load it.','If it\u2019s that easy, it\u2019s not working. Up.'],commanding:['Far too easy. Weight goes up.','Too light. Adjusting up.'],calm:['That looked easy \u2014 the next set goes up.','Plenty left \u2014 heavier next.']},
+  close:{drill:['One short. Close isn\u2019t done.','One rep from the job. Finish it next set.','Almost doesn\u2019t count. Same weight. Own it.'],commanding:['One short. Hold the weight.','Close. Same weight next set.'],calm:['Just one short \u2014 keep the weight.','Nearly \u2014 same weight next set.']},
+  miss:{drill:['Missed. Weight comes down. Earn it back.','Short. Tighten up and own the next one.','That one beat you. The next one doesn\u2019t.'],commanding:['Missed. Coach drops the load.','Short of target. Adjusting down.'],calm:['Below target \u2014 the next set comes down a little.','That\u2019s fine \u2014 we\u2019ll adjust.']},
+  failok:{drill:['Empty tank. Exactly what I asked.','Failure reached. That\u2019s where growth lives.','Nothing left. Good. That\u2019s the point.'],commanding:['To failure, as planned.','Failure set done.'],calm:['Last set taken to failure \u2014 well done.','Good effort on the last set.']},
+  drop:{drill:['Drop set done. Now you can rest.','Squeezed it dry. Good.'],commanding:['Drop set logged.'],calm:['Drop set logged.']},
+  logged:{drill:['Logged. Next.'],commanding:['Logged.'],calm:['Logged.']},
+  /* used when the live coach did NOT move the next set's weight - the voice never promises a change
+     the numbers don't make (found in the browser walk: "Load it." over an unchanged 130kg) */
+  easy_hold:{drill:['Too easy. More reps next set. Every one of them.','You had plenty left. Next set: prove it.'],commanding:['Too easy. Next set asks for more.'],calm:['Plenty left \u2014 the next set asks for a bit more.']},
+  beat_hold:{drill:['More than asked. Now do it again.','Good. Same standard next set. No dropping off.'],commanding:['Above target. Hold that standard.'],calm:['Above target \u2014 nice.']},
+  miss_hold:{drill:['Short. Same weight. Make it count.','Missed. No excuses on the next one.'],commanding:['Short of target. Same weight next set.'],calm:['A little short \u2014 same weight next set.']},
+  go:{drill:['GO.','LIFT.','MOVE.'],commanding:['GO.','NEXT SET.'],calm:['Ready when you are.']},
+  done:{drill:['Session done. Eat your protein. Sleep. Come back bigger.','That\u2019s the work. Now feed it.'],commanding:['Session complete. Protein, sleep, repeat.'],calm:['Session complete \u2014 great work today.']},
+  mustdone:{drill:['Musts done. Got time? Then you\u2019re not done.','The minimum is done. Big is built in the extras.'],commanding:['Musts complete. Optional work next if you have time.'],calm:['All the must-dos are done \u2014 extras only if you have time.']}
+};
+function coachLine(kind,dl){
+  const pool=(COACH_LINES[kind]||COACH_LINES.logged)[effectiveCoachTone(dl)]||COACH_LINES.logged.calm;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+const VERDICT_STYLE={
+  warm:{word:'WARMED UP',col:'var(--cyan)'},hit:{word:'HIT',col:'var(--grn)'},beat:{word:'BEAT IT',col:'var(--grn)'},
+  easy:{word:'TOO EASY',col:'var(--purple)'},close:{word:'1 SHORT',col:'var(--amb)'},miss:{word:'MISSED',col:'var(--red)'},
+  failok:{word:'FAILURE',col:'var(--grn)'},drop:{word:'DROPPED',col:'var(--cyan)'},logged:{word:'LOGGED',col:'var(--cyan)'}
+};
+/* Exercise order = the list's order: must-dos first, then "if got time", then already-covered. */
+function focusOrder(dl){
+  const gd=_activeGd;const ws=WS[dl];if(!gd||!ws)return[];
+  const idx=ws.ex.map((_,i)=>i);
+  if(dl==='Free session')return idx;
+  const cov=ei=>!!(_finishUp&&_finishUp.covered[ei]!==undefined);
+  const must=idx.filter(i=>gd.ex[i]&&gd.ex[i].priority==='must'&&!cov(i));
+  const opt=idx.filter(i=>gd.ex[i]&&gd.ex[i].priority!=='must'&&!cov(i));
+  return must.concat(opt,idx.filter(cov));
+}
+function focusIsMust(dl,ei){
+  if(dl==='Free session')return true;
+  const gd=_activeGd;return !!(gd&&gd.ex[ei]&&gd.ex[ei].priority==='must'&&!(_finishUp&&_finishUp.covered[ei]!==undefined));
+}
+/* Where to go next. Supersets alternate (A1, B1, A2, B2 ...) until one side runs out; otherwise stay
+   on the exercise until its sets are done, then the next exercise in list order with sets left. */
+function focusNextCursor(dl,fromEi){
+  const ws=WS[dl];if(!ws)return null;
+  const skip=new Set(ws.focusSkip||[]);
+  const has=ei=>ei>=0&&!skip.has(ei)&&ws.ex[ei]&&(ws.ex[ei].sets||[]).some(s=>!s.done);
+  const first=ei=>ws.ex[ei].sets.findIndex(s=>!s.done);
+  const doneN=ei=>ws.ex[ei].sets.filter(s=>s.done).length;
+  if(fromEi!==null&&fromEi!==undefined&&ws.ex[fromEi]){
+    const p=dl==='Free session'?-1:supersetPartnerIdx(dl,fromEi);
+    if(p>=0&&has(p)&&(doneN(p)<doneN(fromEi)||(p<fromEi&&doneN(p)<=doneN(fromEi))))return{ei:p,si:first(p)};
+    if(has(fromEi))return{ei:fromEi,si:first(fromEi)};
+    if(p>=0&&has(p))return{ei:p,si:first(p)};
+  }
+  for(const ei of focusOrder(dl))if(has(ei))return{ei,si:first(ei)};
+  return null;
+}
+function focusDef(dl,ei){
+  const ws=WS[dl],ex=ws.ex[ei];
+  const orig=(_activeGd&&_activeGd.ex[ei])||findExDef(ex.origName)||{};
+  const chosen=resolveChosenOpt(orig,ex);
+  if(chosen)return{...orig,...chosen};
+  return findExDef(getTrackName(dl,ei))||orig;
+}
+/* The role of a set in the plan, shown above the target: warm-up/feeler sets are not judged. */
+function focusSetRole(dl,ei,si){
+  const ex=WS[dl].ex[ei],set=ex.sets[si],eff=getEffType(dl,ei),def=focusDef(dl,ei);
+  if(set.isDrop)return'DROP SET';
+  const top=getTopSetIdx(ex,eff);
+  if(eff==='weight'&&top>0&&si<top)return def.compound===false?'FEELER':'WARM-UP';
+  if(isFailureSet(def,ex,si))return'TO FAILURE';
+  if(eff==='weight'&&si===top)return'TOP SET';
+  if(eff==='weight'&&si>top)return'BACK-OFF';
+  return'WORK SET';
+}
+function focusLineKind(kind,move){
+  if((kind==='easy'||kind==='beat')&&move!=='up'&&move!=='none')return kind+'_hold';
+  if(kind==='miss'&&move!=='down')return'miss_hold';
+  return kind;
+}
+/* the next not-done set of the SAME exercise, to see what the live coach did to it */
+function focusNextSameIdx(ex,si){for(let i=si+1;i<ex.sets.length;i++)if(!ex.sets[i].done)return i;return -1;}
+function focusMove(before,after){
+  if(!before||!after)return'none';
+  const bw=parseFloat(before.w)||0,aw=parseFloat(after.w)||0;
+  if(aw>bw+1e-6)return'up';if(aw<bw-1e-6)return'down';return'same';
+}
+function focusRepsAt(cap,load){let n=0;for(let r=1;r<=40;r++){const e=estimate1RM(load,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;}
+/* Judge the set just done against the target that was on screen. Weight sets compare like for like
+   through e1RM (a heavier weight for fewer reps can still be a beat), as reps at the target weight. */
+function focusJudge(dl,ei,si,target){
+  const ex=WS[dl].ex[ei],set=ex.sets[si],eff=getEffType(dl,ei),def=focusDef(dl,ei);
+  if(set.isDrop)return{kind:'drop'};
+  const role=focusSetRole(dl,ei,si);
+  if(role==='WARM-UP'||role==='FEELER')return{kind:'warm'};
+  const fail=role==='TO FAILURE';
+  let diff=null;
+  if(eff==='weight'){
+    const aw=parseFloat(set.w),ar=parseInt(set.r),tw=parseFloat(target&&target.w),tr=parseInt(target&&target.r);
+    if(aw>0&&ar>0&&tw>0&&tr>0){const e=estimate1RM(aw,ar);diff=e&&e.value?focusRepsAt(e.value,tw)-tr:ar-tr;}
+    else if(ar>0&&tr>0)diff=ar-tr;
+  }else if(eff==='bodyweight'){
+    const ar=parseInt(set.r),tr=parseInt(target&&target.r);if(ar>0&&tr>0)diff=ar-tr;
+  }else if(eff==='seconds'){
+    const a=parseFloat(set.w),t=parseFloat(target&&target.w);if(a>0&&t>0)diff=Math.round((a-t)/Math.max(5,t*0.1));
+  }else if(eff==='reps_each'){
+    const a=parseInt(set.w),t=parseInt(target&&target.w);if(a>0&&t>0)diff=a-t;
+  }
+  if(diff===null)return{kind:'logged'};
+  let kind=diff>=3?'easy':diff>=1?'beat':diff===0?'hit':diff===-1?'close':'miss';
+  if(fail&&diff>=0&&diff<3)kind='failok';
+  return{kind,diff,fail};
+}
+function focusFmt(dl,ei,v){
+  const eff=getEffType(dl,ei);
+  if(!v)return'\u2014';
+  if(eff==='weight')return`${v.w||'?'} kg \u00D7 ${v.r||'?'}`;
+  if(eff==='bodyweight')return`${v.r||'?'} reps${parseFloat(v.w)>0?' +'+v.w+'kg':''}`;
+  if(eff==='seconds')return`${v.w||'?'} s`;
+  return`${v.w||'?'} each side`;
+}
+/* ---- sound, vibration, screen awake ---- */
+let _focusAudio=null;
+function focusBeep(freq,ms){
+  try{if(getProfile().coachSound===false)return;
+    _focusAudio=_focusAudio||new (window.AudioContext||window.webkitAudioContext)();
+    const o=_focusAudio.createOscillator(),g=_focusAudio.createGain();o.frequency.value=freq||880;o.connect(g);g.connect(_focusAudio.destination);
+    g.gain.setValueAtTime(0.25,_focusAudio.currentTime);g.gain.exponentialRampToValueAtTime(0.001,_focusAudio.currentTime+(ms||180)/1000);
+    o.start();o.stop(_focusAudio.currentTime+(ms||180)/1000);}catch(e){}
+}
+function focusBuzz(p){try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+function focusWake(on){
+  try{
+    if(on&&!_focus.lock&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{_focus.lock=l;l.addEventListener&&l.addEventListener('release',()=>{_focus.lock=null;});}).catch(()=>{});
+    if(!on&&_focus.lock){_focus.lock.release().catch(()=>{});_focus.lock=null;}
+  }catch(e){}
+}
+/* ---- open / close / move ---- */
+function openFocus(){
+  const dl=_activeGd&&_activeGd.label;
+  if(!dl)return;
+  initWS(dl,_activeGd);
+  const ws=WS[dl];
+  if(!ws.ex.length){alert('Add an exercise to the free session first.');return;}
+  _focus.open=true;
+  const c=focusNextCursor(dl,ws.focusLast!==undefined?ws.focusLast:null);
+  focusGoTo(c);
+  if(!c)_focus.phase='done';
+  else if(_restTimerEndAt&&_restTimerEndAt>Date.now()&&ws.focusLast!==undefined){_focus.phase='verdict';_focus.verdict=null;_focus.restArmed=true;}
+  focusWake(true);
+  document.body.classList.add('focus-on');
+  clearInterval(_focus.tick);_focus.tick=setInterval(focusTick,250);
+  renderFocus();
+}
+/* tap an exercise in the compact list: open focus mode on its next set (an optional one counts as
+   choosing to do the optional work) */
+function openFocusAt(ei){
+  openFocus();
+  const dl=_activeGd&&_activeGd.label;if(!dl||!_focus.open)return;
+  const ex=WS[dl].ex[ei];if(!ex)return;
+  const si=ex.sets.findIndex(s=>!s.done);if(si<0)return;
+  if(!focusIsMust(dl,ei))WS[dl].focusOptOk=true;
+  WS[dl].focusSkip=(WS[dl].focusSkip||[]).filter(x=>x!==ei);
+  _focus.restArmed=false;focusGoTo({ei,si});renderFocus();
+}
+function closeFocus(){
+  _focus.open=false;clearInterval(_focus.tick);_focus.tick=null;focusWake(false);
+  document.body.classList.remove('focus-on');
+  const el=document.getElementById('focus');if(el)el.style.display='none';
+  renderToday();
+  setTimeout(()=>{const g=document.querySelector('#p0 .card.gym');if(g&&g.scrollIntoView)g.scrollIntoView({behavior:'smooth',block:'start'});},50);
+}
+function focusGoTo(c){
+  const dl=_activeGd.label,ws=WS[dl];
+  if(!c){_focus.ei=null;_focus.si=null;_focus.target=null;return;}
+  /* the moment the musts are done, stop and ask before the optional work */
+  if(!focusIsMust(dl,c.ei)&&!ws.focusOptOk&&focusOrder(dl).some(ei=>focusIsMust(dl,ei))){_focus.phase='mustdone';_focus.ei=c.ei;_focus.si=c.si;_focus.target=null;return;}
+  _focus.ei=c.ei;_focus.si=c.si;_focus.phase='set';
+  const s=ws.ex[c.ei].sets[c.si];
+  _focus.target={w:s.w,r:s.r};
+}
+function focusAdvance(withGo){
+  const dl=_activeGd.label,ws=WS[dl];
+  const c=focusNextCursor(dl,ws.focusLast!==undefined?ws.focusLast:_focus.ei);
+  if(!c){_focus.phase='done';_focus.ei=null;renderFocus();focusBeep(660,250);return;}
+  focusGoTo(c);
+  if(withGo&&_focus.phase==='set'){_focus.goFlash=true;focusBuzz([300,80,300]);focusBeep(988,160);setTimeout(()=>focusBeep(1318,220),180);setTimeout(()=>{_focus.goFlash=false;renderFocus();},900);}
+  renderFocus();
+}
+function focusTick(){
+  if(!_focus.open)return;
+  if(_focus.phase==='verdict'&&_focus.restArmed){
+    if(!_restTimerEndAt||_restTimerEndAt<=Date.now()){_focus.restArmed=false;focusAdvance(true);return;}
+    const rem=Math.max(0,(_restTimerEndAt-Date.now())/1000),dur=_restTimerDuration||1;
+    const n=document.getElementById('fc-rest-num'),ring=document.getElementById('fc-rest-ring');
+    if(n)n.textContent=Math.floor(Math.ceil(rem)/60)+':'+String(Math.ceil(rem)%60).padStart(2,'0');
+    if(ring)ring.setAttribute('stroke-dashoffset',String((339.3*(1-rem/dur)).toFixed(1)));
+    if(Math.ceil(rem)===3&&!_focus.beeped3){_focus.beeped3=true;focusBeep(660,120);}
+  }
+  const t=document.getElementById('fc-elapsed');const ws=_activeGd&&WS[_activeGd.label];
+  if(t&&ws&&ws.startAt)t.textContent=getElapsed(ws.startAt);
+}
+/* ---- inputs ---- */
+function focusStepSize(dl,ei,field){
+  const eff=getEffType(dl,ei);
+  if(field==='r')return 1;
+  if(eff==='seconds')return 5;
+  if(eff==='reps_each')return 1;
+  const v=parseFloat(WS[dl].ex[ei].sets[_focus.si].w)||0;
+  return v<20?1:2.5;
+}
+function focusStep(field,dir){
+  const dl=_activeGd.label,ei=_focus.ei,si=_focus.si;
+  const set=WS[dl].ex[ei].sets[si];
+  const step=focusStepSize(dl,ei,field);
+  const cur=parseFloat(set[field])||0;
+  const next=Math.max(0,Math.round((cur+dir*step)*10)/10);
+  updSet(dl,ei,si,field,String(next));
+  const el=document.getElementById('fc-in-'+field);if(el)el.value=String(next);
+}
+function focusInput(field,v){updSet(_activeGd.label,_focus.ei,_focus.si,field,v);}
+function focusDone(){
+  const dl=_activeGd.label,ei=_focus.ei,si=_focus.si,ws=WS[dl];
+  const set=ws.ex[ei].sets[si];
+  if(set.done){focusAdvance(false);return;}
+  const eff=getEffType(dl,ei);
+  /* an untouched field means "did exactly the target" */
+  if(!set.w&&_focus.target&&_focus.target.w)set.w=_focus.target.w;
+  if(!set.r&&_focus.target&&_focus.target.r&&eff!=='seconds'&&eff!=='reps_each')set.r=_focus.target.r;
+  const needs=eff==='weight'?(parseFloat(set.w)>0&&parseInt(set.r)>0):eff==='bodyweight'?parseInt(set.r)>0:parseFloat(set.w)>0;
+  if(!needs){focusBuzz(120);const b=document.getElementById('fc-done');if(b){b.classList.remove('fc-shake');void b.offsetWidth;b.classList.add('fc-shake');}return;}
+  focusBeep(440,40);
+  const target=_focus.target;
+  const ni=focusNextSameIdx(ws.ex[ei],si);
+  const before=ni>=0?{w:ws.ex[ei].sets[ni].w,r:ws.ex[ei].sets[ni].r}:null;
+  togDone(dl,ei,si);
+  ws.focusLast=ei;
+  const v=focusJudge(dl,ei,si,target);
+  if(v.fail&&eff!=='seconds'){set.rir=0;}
+  saveDraft(dl);
+  const move=ni>=0?focusMove(before,ws.ex[ei].sets[ni]):'none';
+  _focus.verdict={...v,ei,si,target,actual:{w:set.w,r:set.r},nextIdx:ni,before,move,line:coachLine(focusLineKind(v.kind,move),dl)};
+  _focus.phase='verdict';_focus.beeped3=false;
+  _focus.restArmed=!!(_restTimerEndAt&&_restTimerEndAt>Date.now());
+  focusBuzz(v.kind==='miss'?[400]:v.kind==='close'?[200,80,200]:v.kind==='easy'||v.kind==='beat'?[80,60,80,60,80]:[120]);
+  renderFocus();
+}
+function focusRIR(v){
+  const vd=_focus.verdict;if(!vd)return;
+  setRIR(_activeGd.label,vd.ei,vd.si,v);
+  /* reps left changes the judgement too: 2+ spare reps on a "hit" is really a beat. The RIR tap also
+     re-runs the live coach, so the next set may have moved - the line follows what it did. */
+  const extra=v>=3?2:v>=2?1:0;
+  const ex=WS[_activeGd.label].ex[vd.ei];
+  const move=vd.nextIdx>=0?focusMove(vd.before,ex.sets[vd.nextIdx]):'none';
+  let k=vd.kind;
+  if(['hit','beat','close','easy'].includes(vd.kind)&&typeof vd.diff==='number'){
+    const d=vd.diff+extra-(vd.rirApplied||0);vd.rirApplied=extra;vd.diff=d;
+    k=d>=3?'easy':d>=1?'beat':d===0?'hit':d===-1?'close':'miss';
+  }
+  if(k!==vd.kind||move!==vd.move){vd.kind=k;vd.move=move;vd.line=coachLine(focusLineKind(k,move),_activeGd.label);}
+  vd.rir=v;renderFocus();
+}
+function focusSkipRest(){skipRestTimer();_focus.restArmed=false;focusAdvance(true);}
+function focusMoreRest(){extendRestTimer(30);}
+function focusSkipExercise(confirmText){
+  const dl=_activeGd.label,ws=WS[dl];
+  if(confirmText!==false&&!confirm(confirmText||'Skip the rest of this exercise?'))return;
+  ws.focusSkip=[...new Set([...(ws.focusSkip||[]),_focus.ei])];
+  ws.focusLast=_focus.ei;saveDraft(dl);focusAdvance(false);
+}
+function focusPain(){
+  const dl=_activeGd.label,ws=WS[dl],ex=ws.ex[_focus.ei];
+  const note=prompt('What hurts, and where? (saved with this session)');
+  if(note===null)return;
+  const name=ex.chosenType||ex.name;
+  ws.painNote=(ws.painNote?ws.painNote+' \u00B7 ':'')+name+': '+(note.trim()||'pain');
+  ws.calmCoach=true;saveDraft(dl);
+  if(confirm('Stop this exercise? Pain is a signal, not a challenge \u2014 there is no shame in stopping.'))focusSkipExercise(false);
+  else renderFocus();
+}
+function focusChoose(name){chooseExType(_activeGd.label,_focus.ei,name);const s=WS[_activeGd.label].ex[_focus.ei].sets[_focus.si];_focus.target={w:s.w,r:s.r};renderFocus();}
+function focusKeepGoing(){const ws=WS[_activeGd.label];ws.focusOptOk=true;saveDraft(_activeGd.label);const c=focusNextCursor(_activeGd.label,null);focusGoTo(c);if(!c)_focus.phase='done';renderFocus();}
+function focusFinish(){
+  const dl=_activeGd.label,seq=_activeSeqIdx;
+  const anyDone=WS[dl].ex.some(e=>e.sets.some(s=>s.done));
+  if(!anyDone){alert('Nothing logged yet \u2014 do at least one set first.');return;}
+  closeFocus();
+  saveSession(dl,seq,editingDate);
+}
+/* Summary numbers for the finish screen. */
+function focusSessionStats(dl){
+  const ws=WS[dl];let sets=0,vol=0,best=[];
+  ws.ex.forEach((ex,ei)=>{
+    const eff=getEffType(dl,ei);const name=getTrackName(dl,ei);
+    ex.sets.forEach(s=>{if(!s.done)return;sets++;if(eff==='weight')vol+=(parseFloat(s.w)||0)*(parseInt(s.r)||0);});
+    if(eff==='weight'){
+      const pr=Data.pr.get(name);const prE=pr&&pr.w?estimate1RM(parseFloat(pr.w),parseInt(pr.r)):null;
+      const top=ex.sets.filter(s=>s.done&&parseFloat(s.w)>0&&parseInt(s.r)>0).map(s=>estimate1RM(parseFloat(s.w),parseInt(s.r))).filter(e=>e&&e.value).sort((a,b)=>b.value-a.value)[0];
+      if(top&&(!prE||!prE.value||top.value>prE.value+0.01))best.push(name);
+    }
+  });
+  return{sets,vol:Math.round(vol),best};
+}
+/* ---- render ---- */
+function renderFocus(){
+  let el=document.getElementById('focus');
+  if(!el){el=document.createElement('div');el.id='focus';document.body.appendChild(el);}
+  if(!_focus.open||!_activeGd){el.style.display='none';return;}
+  el.style.display='flex';
+  const dl=_activeGd.label,ws=WS[dl];
+  const order=focusOrder(dl);
+  const skip=new Set(ws.focusSkip||[]);
+  const tone=effectiveCoachTone(dl);
+  const dots=order.map(ei=>{const ex=ws.ex[ei];const done=ex.sets.length&&ex.sets.every(s=>s.done);const cur=ei===_focus.ei;
+    return`<span class="fc-dot${done?' done':''}${cur?' cur':''}${skip.has(ei)&&!done?' skip':''}${focusIsMust(dl,ei)?'':' opt'}"></span>`;}).join('');
+  const top=`<div class="fc-top">
+      <button class="fc-x" onclick="closeFocus()" aria-label="Close focus mode">\u2715</button>
+      <div class="fc-top-mid"><div class="fc-day">${escHtml(dl)}</div><div class="fc-dots">${dots}</div></div>
+      <div class="fc-top-r"><div id="fc-elapsed" class="fc-elapsed">${ws.startAt?getElapsed(ws.startAt):'0m 00s'}</div>
+        <button class="fc-tone" onclick="cycleCoachTone()" title="Coach tone">${tone==='calm'&&getCoachTone()!=='calm'?'CALM (auto)':getCoachTone().toUpperCase()}</button></div>
+    </div>`;
+  let body='';
+  const ph=_focus.phase;
+  if(ph==='done'){
+    const st=focusSessionStats(dl);
+    body=`<div class="fc-center">
+      <div class="fc-word" style="color:var(--grn)">DONE.</div>
+      <div class="fc-line">${coachLine('done',dl)}</div>
+      <div class="fc-stats"><div><b>${st.sets}</b><span>sets</span></div><div><b>${st.vol.toLocaleString()}</b><span>kg moved</span></div><div><b>${st.best.length}</b><span>new bests</span></div></div>
+      ${st.best.length?`<div class="fc-sub">\u2605 ${st.best.map(escHtml).join(', ')}</div>`:''}
+    </div>
+    <div class="fc-bottom"><button class="fc-done" onclick="focusFinish()">SAVE &amp; FINISH</button>
+      <button class="fc-ghost" onclick="closeFocus()">Review in the list first</button></div>`;
+  }else if(ph==='mustdone'){
+    const left=order.filter(ei=>!focusIsMust(dl,ei)&&ws.ex[ei].sets.some(s=>!s.done)&&!skip.has(ei));
+    body=`<div class="fc-center">
+      <div class="fc-word" style="color:var(--grn)">MUSTS DONE.</div>
+      <div class="fc-line">${coachLine('mustdone',dl)}</div>
+      <div class="fc-sub">${left.length} optional exercise${left.length===1?'':'s'} left: ${left.map(ei=>escHtml(ws.ex[ei].chosenType||ws.ex[ei].name)).join(', ')}</div>
+    </div>
+    <div class="fc-bottom"><button class="fc-done" onclick="focusKeepGoing()">KEEP GOING</button>
+      <button class="fc-ghost" onclick="_focus.phase='done';renderFocus()">Finish here</button></div>`;
+  }else if(ph==='verdict'){
+    const vd=_focus.verdict;
+    const nxt=focusNextCursor(dl,ws.focusLast!==undefined?ws.focusLast:_focus.ei);
+    let nextHtml='';
+    if(nxt){
+      const ns=ws.ex[nxt.ei].sets[nxt.si];const nm=ws.ex[nxt.ei].chosenType||ws.ex[nxt.ei].name;
+      /* show what THIS set made the coach do to the next one (vd.before), so "Load it" always has its
+         evidence on screen; fall back to the session's original plan for other exercises */
+      const ref=vd&&nxt.ei===vd.ei&&nxt.si===vd.nextIdx&&vd.before?vd.before:ns.lc0;
+      const changed=!!ref&&(String(ref.w)!==String(ns.w)||String(ref.r)!==String(ns.r));
+      nextHtml=`<div class="fc-next"><div class="fc-next-l">NEXT${nxt.ei!==(vd?vd.ei:-1)?' \u2192 '+escHtml(nm):' SET'}</div>
+        <div class="fc-next-v">${focusFmt(dl,nxt.ei,{w:ns.w,r:ns.r})}</div>
+        ${changed?`<div class="fc-coach">COACH ${parseFloat(ns.w)>parseFloat(ref.w)||(parseFloat(ns.w)===parseFloat(ref.w)&&parseInt(ns.r)>parseInt(ref.r))?'\u2191 RAISED':'\u2193 LOWERED'} IT \u00B7 was ${focusFmt(dl,nxt.ei,ref)}</div>`:''}</div>`;
+    }else nextHtml=`<div class="fc-next"><div class="fc-next-l">THAT WAS THE LAST SET</div></div>`;
+    const st=vd?VERDICT_STYLE[vd.kind]||VERDICT_STYLE.logged:null;
+    const eff=vd?getEffType(dl,vd.ei):null;
+    const showRIR=vd&&!vd.fail&&['hit','beat','close','miss','easy'].includes(vd.kind)&&(eff==='weight'||eff==='bodyweight');
+    const diffTxt=vd&&typeof vd.diff==='number'&&vd.kind!=='warm'?(vd.diff===0?'exactly on target':vd.diff>0?`${vd.diff} rep${vd.diff===1?'':'s'} over target`:`${-vd.diff} rep${vd.diff===-1?'':'s'} short`):'';
+    const restOn=_focus.restArmed&&_restTimerEndAt&&_restTimerEndAt>Date.now();
+    const rem=restOn?Math.max(0,(_restTimerEndAt-Date.now())/1000):0;
+    body=`<div class="fc-verdict" style="--vc:${st?st.col:'var(--cyan)'}">
+      ${vd?`<div class="fc-word fc-pop" style="color:${st.col}">${st.word}.</div>
+      <div class="fc-line">${escHtml(vd.line)}</div>
+      <div class="fc-sub">${focusFmt(dl,vd.ei,vd.actual)}${vd.target&&vd.kind!=='drop'?` <span style="color:var(--dim)">vs ${focusFmt(dl,vd.ei,vd.target)}</span>`:''}${diffTxt?` \u00B7 ${diffTxt}`:''}</div>`:`<div class="fc-word" style="color:var(--cyan)">REST.</div>`}
+      ${showRIR?`<div class="fc-rir"><div class="fc-rir-l">REPS LEFT IN THE TANK?</div><div class="fc-rir-b">${[0,1,2,3].map(v=>`<button class="${vd.rir===v?'on':''}" onclick="focusRIR(${v})">${v===3?'3+':v}</button>`).join('')}</div></div>`:''}
+      ${restOn?`<div class="fc-rest"><svg viewBox="0 0 120 120" class="fc-ring"><circle cx="60" cy="60" r="54" stroke="var(--c3)" stroke-width="8" fill="none"/><circle id="fc-rest-ring" cx="60" cy="60" r="54" stroke="${st?st.col:'var(--cyan)'}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="${(339.3*(1-rem/(_restTimerDuration||1))).toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
+        <div class="fc-rest-in"><div id="fc-rest-num" class="fc-rest-num">${Math.floor(Math.ceil(rem)/60)}:${String(Math.ceil(rem)%60).padStart(2,'0')}</div><div class="fc-rest-l">${(_restTimerDuration||0)<=20?'SWITCH':'REST'}</div></div></div>`:''}
+      ${nextHtml}
+    </div>
+    <div class="fc-bottom">
+      <button class="fc-done" onclick="${restOn?'focusSkipRest()':'focusAdvance(false)'}">${restOn?'GO NOW':nxt?'NEXT SET':'FINISH'}</button>
+      ${restOn?`<button class="fc-ghost" onclick="focusMoreRest()">+30s rest</button>`:''}
+    </div>`;
+  }else{
+    const ei=_focus.ei,si=_focus.si,ex=ws.ex[ei],set=ex.sets[si];
+    const def=focusDef(dl,ei);const orig=_activeGd.ex[ei]||def;
+    const eff=getEffType(dl,ei);
+    const name=ex.chosenType||ex.name;
+    const role=focusSetRole(dl,ei,si);
+    const nonDrop=ex.sets.filter(s=>!s.isDrop).length;
+    const pr=Data.pr.get(getTrackName(dl,ei));
+    const hist=getExHistory(getTrackName(dl,ei));const last=hist.length?hist[hist.length-1]:null;
+    const needChoice=orig.inputType==='choice'&&!ex.chosenType;
+    const stepper=(field,label)=>`<div class="fc-step"><button class="fc-pm" onclick="focusStep('${field}',-1)" aria-label="Less ${label}">\u2212</button>
+        <div class="fc-num"><input id="fc-in-${field}" type="number" inputmode="decimal" value="${escHtml(String(set[field]||''))}" placeholder="${escHtml(String((_focus.target&&_focus.target[field])||'0'))}" oninput="focusInput('${field}',this.value)"><span>${label}</span></div>
+        <button class="fc-pm" onclick="focusStep('${field}',1)" aria-label="More ${label}">+</button></div>`;
+    const cue=(def.nt||orig.nt||'').split(' \u00B7 ').filter(x=>!/superset|second half/i.test(x)).slice(0,2).join(' \u00B7 ');
+    body=`<div class="fc-ex">
+      <div class="fc-badges">${orig.ss&&dl!=='Free session'?`<span class="fc-b cy">SUPERSET ${orig.ss}</span>`:''}${focusIsMust(dl,ei)?'<span class="fc-b rd">MUST</span>':'<span class="fc-b">OPTIONAL</span>'}<span class="fc-b ${role==='TO FAILURE'?'rd':role==='TOP SET'?'gr':''}">${role}</span></div>
+      <div class="fc-name">${escHtml(name)}</div>
+      <div class="fc-setn">SET ${si+1} <span>OF ${Math.max(nonDrop,si+1)}</span></div>
+      <div class="fc-ladder">${ex.sets.map((st,i)=>`<div class="fc-lad${i===si?' cur':''}${st.done?' done':''}"><span>S${i+1}</span><b>${focusFmt(dl,ei,{w:st.w,r:st.r})}</b><i>${st.done?'\u2713':i===si?'\u25C0':''}</i></div>`).join('')}</div>
+      <div class="fc-meta">${pr?`\u2605 Best ${focusFmt(dl,ei,pr)}`:''}${last&&last.best?`${pr?' \u00B7 ':''}Last ${focusFmt(dl,ei,last.best)}`:''}${!pr&&!last?'First time \u2014 pick a weight you can do for the target with good form':''}</div>
+    </div>
+    ${needChoice?`<div class="fc-choice">${orig.choiceOptions.map(o=>`<button onclick="focusChoose('${o.name.replace(/'/g,"\\'")}')">${escHtml(o.name)}<span>${escHtml(o.r)}</span></button>`).join('')}</div>`
+    :`<div class="fc-target">
+      <div class="fc-target-l">${_focus.target&&(_focus.target.w||_focus.target.r)?'TARGET':'LOG IT'}</div>
+      ${eff==='weight'?stepper('w','kg')+stepper('r','reps'):eff==='bodyweight'?stepper('r','reps'):eff==='seconds'?stepper('w','sec'):stepper('w','each side')}
+      ${cue?`<div class="fc-cue">${escHtml(cue)}</div>`:''}
+    </div>`}
+    <div class="fc-bottom">
+      ${needChoice?'':`<button id="fc-done" class="fc-done" onclick="focusDone()">DONE \u2713</button>`}
+      <div class="fc-row"><button class="fc-ghost" onclick="focusSkipExercise()">Skip exercise</button><button class="fc-ghost fc-pain" onclick="focusPain()">\u26A0 Pain</button><button class="fc-ghost" onclick="closeFocus()">List</button></div>
+    </div>`;
+  }
+  el.innerHTML=top+`<div class="fc-body">${body}</div>`+(_focus.goFlash?`<div class="fc-go">${coachLine('go',dl)}</div>`:'');
+}
 /* ===== STICKY BUTTON ===== */
 function showStickyBtn(show,dl,seqIdx){
   const w=document.getElementById('sticky-wrap'),b=document.getElementById('sticky-btn');
@@ -3138,7 +3669,7 @@ function showStickyBtn(show,dl,seqIdx){
   }
 }
 /* ===== RENDER TODAY ===== */
-let _todayMoreOpen=false;
+let _todayMoreOpen=false,_freshOpen=false,_listFull=false;
 let _finishUp=null;
 function toggleTodayMore(){_todayMoreOpen=!_todayMoreOpen;renderToday();}
 function renderToday(){
@@ -3156,6 +3687,19 @@ function renderToday(){
   const symDone=sym.energy&&sym.seton&&sym.bowel;
   const _freshList=Coach.getMuscleFreshness();
   let html='';
+  /* v5.29: the same branch test the page uses further down to show the live workout - computed up
+     front so the day card can carry the START / RESUME button for focus mode. */
+  const _activeWorkout=!!gd&&!_forcePickerOnce&&!(existing&&existing.skipped)&&!(existing&&!existing.skipped&&existing.exercises&&!adHocDay);
+  let heroHtml='';
+  if(_activeWorkout){
+    _activeGd=gd;_activeSeqIdx=gd.label==='Free session'?'free':(adHocSeqIdx!==null?adHocSeqIdx:(nextIdx!==null?nextIdx:0));
+    initWS(gd.label,gd);
+    const hw=WS[gd.label];
+    const exDone=hw.ex.filter(e=>e.sets.length&&e.sets.every(st=>st.done)).length;
+    const started=hw.ex.some(e=>e.sets.some(st=>st.done));
+    const estMin=Math.round(6+gd.ex.reduce((a,e)=>{const h=(e.inputType==='weight'?e.s-1:e.s);return a+(e.inputType==='weight'?(e.compound===false?1:1.5):0)+h*(e.compound===false?(e.ss?1.6:2.25):3.5);},0));
+    if(gd.ex.length)heroHtml=`<button class="hero-go" onclick="openFocus()"><span>${started?'RESUME':'START'} ${escHtml(gd.label.toUpperCase())}<small>${started?`${exDone} of ${gd.ex.length} exercises done`:`${gd.ex.length} exercises \u00B7 ~${estMin} min \u00B7 one set at a time`}</small></span><b>\u25B6</b></button>`;
+  }else{_activeGd=null;if(_focus.open){_focus.open=false;clearInterval(_focus.tick);focusWake(false);document.body.classList.remove('focus-on');const fe=document.getElementById('focus');if(fe)fe.style.display='none';}}
 
   /* Real request from Boss: "a welcome card saying what can we hit today and relevant info for
      the day." Proposed back (and he confirmed) folding the three previously-SEPARATE top-of-Today
@@ -3196,28 +3740,12 @@ function renderToday(){
     <div class="ct" style="margin-bottom:6px">${planLine}</div>
     <div class="cs">${freshLine}</div>
     ${flags.length?flags.map(f=>`<div class="cs" style="margin-top:4px">&#x1F536; ${f}</div>`).join(''):''}
+    ${heroHtml}
     ${_staleDraftPending?`<div class="cs" style="margin-top:8px">&#x1F536; ${_staleDraftPending.dl} from ${_staleDraftPending.date} was never saved</div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn btn-grn btn-sm" style="flex:1" onclick="resolveStaleDraftSave()">Save for ${_staleDraftPending.date}</button>
       <button class="btn btn-ghost btn-sm" style="flex:1" onclick="discardStaleDraft()">Discard</button>
     </div>`:''}
-  </div>`;
-
-  html+=`<div class="card" style="margin-bottom:10px"><div class="cl">Muscle freshness</div><div class="ct" style="margin-bottom:8px">What's ready right now</div>
-    <div class="cs" style="margin-bottom:10px">Deeper red means trained harder and more recently, relative to that muscle\u2019s own normal \u2014 fading toward grey as it recovers. Check this before picking today's session, not after.</div>
-    <select class="foodsel" style="margin-bottom:10px" onchange="if(this.value){_freshSelectedTags=[this.value];renderToday();}">
-      <option value="">Hard to tap precisely? Pick by name...</option>
-      ${allMuscleTagsWithExercises().map(t=>`<option value="${t}" ${_freshSelectedTags[0]===t?'selected':''}>${t}</option>`).join('')}
-    </select>
-    <div style="display:flex;gap:12px;justify-content:center">
-      <div id="freshdiag-front" style="width:45%"></div>
-      <div id="freshdiag-back" style="width:45%"></div>
-    </div>
-    <div id="freshdiag-exlist">${renderFreshMuscleExList()}</div>
-  </div>`;
-
-  html+=`<div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-    <button class="btn btn-ghost btn-sm" onclick="healthSummaryExport()">&#x1F4CB; Doctor summary</button>
   </div>`;
 
   /* -- Symptom check-in -- */
@@ -3257,6 +3785,25 @@ function renderToday(){
     </div>`;
   }
 
+  /* v5.29: the recovery map was the second card on Today at ~600px tall, above the workout itself.
+     Folded to one line by default (the recovering-muscles summary is already in the day card). */
+  if(!_freshOpen){
+    html+=`<div class="card fold" style="margin-bottom:10px;padding:12px 14px" onclick="_freshOpen=true;renderToday()"><div><div class="cl" style="margin:0">Recovery map</div><div class="cs">${recovering.length?recovering.length+' muscle'+(recovering.length===1?'':'s')+' recovering \u2014 tap to see':'Tap to see what\u2019s recovered'}</div></div><div style="color:var(--cyan);font-size:22px">&#x203A;</div></div>`;
+  }else{
+  html+=`<div class="card" style="margin-bottom:10px"><div class="fold" onclick="_freshOpen=false;renderToday()"><div class="cl">Muscle freshness</div><div style="color:var(--mut);font-size:12px">Hide &#x2715;</div></div><div class="ct" style="margin-bottom:8px">What's ready right now</div>
+    <div class="cs" style="margin-bottom:10px">Deeper red means trained harder and more recently, relative to that muscle\u2019s own normal \u2014 fading toward grey as it recovers. Check this before picking today's session, not after.</div>
+    <select class="foodsel" style="margin-bottom:10px" onchange="if(this.value){_freshSelectedTags=[this.value];renderToday();}">
+      <option value="">Hard to tap precisely? Pick by name...</option>
+      ${allMuscleTagsWithExercises().map(t=>`<option value="${t}" ${_freshSelectedTags[0]===t?'selected':''}>${t}</option>`).join('')}
+    </select>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <div id="freshdiag-front" style="width:45%"></div>
+      <div id="freshdiag-back" style="width:45%"></div>
+    </div>
+    <div id="freshdiag-exlist">${renderFreshMuscleExList()}</div>
+  </div>`;
+
+  }
   /* -- Skip warnings -- */
   const warnings=getSkipWarnings(historyCount,_hist.coverage10);
   if(warnings&&warnings.length){
@@ -3399,6 +3946,8 @@ function renderToday(){
           <div class="ct">${gd.label}</div><div class="cs">${gd.focus}</div>
           ${!anySetDone?`<div class="cs" style="color:var(--cyan);margin-top:4px">&#x1F525; Warm up first — a few minutes light cardio, then your lightest working set or two before loading up.</div>`:''}
           <button style="font-size:12px;color:var(--mut);background:none;border:none;cursor:pointer;padding:4px 0;font-family:inherit" onclick="startSession(-1)">&#x21C4; Change session</button>
+          ${gd.ex.length?`<button style="font-size:12px;color:var(--cyan);background:none;border:none;cursor:pointer;padding:4px 0 4px 12px;font-family:inherit;font-weight:700" onclick="openFocus()">&#x25B6; Focus mode</button>`:''}
+          ${gd.label!=='Free session'?`<button style="font-size:12px;color:var(--mut);background:none;border:none;cursor:pointer;padding:4px 0 4px 12px;font-family:inherit" onclick="_listFull=!_listFull;renderToday()">${_listFull?'&#x2630; Compact list':'&#x2630; Full list'}</button>`:''}
         </div>
         <div style="text-align:right"><div id="sess-timer-num" class="sess-timer">${elapsed}</div><div style="font-size:10px;color:var(--mut)">session time</div></div>
       </div>`;
@@ -3426,6 +3975,22 @@ function renderToday(){
       const bestForSugg=lx?.best||histFall?.best||null;
       const sugg=bestForSugg?getSuggestion(effOrigLike,bestForSugg,trackName):'';
       const allDone=ex.sets.filter(s=>!s.isDrop).every(s=>s.done);
+      /* v5.29: by default the list is a navigator - one line per exercise with progress and the next
+         target; tapping it opens focus mode right there. "Full list" brings back every set input. */
+      if(!_listFull&&!allDone&&!(ws.openDone&&ws.openDone[ei])&&gd.label!=='Free session'){
+        const nd=ex.sets.filter(s=>s.done).length,nx=ex.sets.find(s=>!s.done);
+        const nxTxt=!nx?'':effType==='weight'?(nx.w?`${nx.w}\u00D7${nx.r}`:'set your weight'):effType==='bodyweight'?(nx.r?`${nx.r} reps`:''):effType==='seconds'?(nx.w?`${nx.w}s`:''):(nx.w?`${nx.w}/side`:'');
+        return `<div class="exb lst${orig.priority==='must'?' must':' opt'}" onclick="openFocusAt(${ei})"><div class="exhd" style="align-items:center"><div style="flex:1;min-width:0">
+          <div class="exn" style="font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span>${escHtml(chosenOpt?ex.chosenType:ex.name)}</span>${orig.ss?`<span class="pill" style="background:var(--cbg);color:var(--cyan)">SUPERSET ${orig.ss}</span>`:''}</div>
+          <div style="font-size:12px;color:var(--mut);margin-top:3px">${nd}/${ex.sets.length} sets${nxTxt?` &middot; next <b style="color:var(--txt)">${nxTxt}</b>`:''}${isFailureSet(chosenOpt?{...orig,...chosenOpt}:(findExDef(ex.name)||orig),ex,ex.sets.length-1)?' &middot; <span style="color:var(--red)">last set to failure</span>':''}</div>
+        </div><div style="color:var(--cyan);font-size:22px;padding-left:8px">&#x25B6;</div></div></div>`;
+      }
+      /* v5.29: a finished exercise folds to one line (tap to reopen) so the list shows what's LEFT */
+      if(allDone&&ex.sets.length&&!(ws.openDone&&ws.openDone[ei])){
+        const ds=ex.sets.filter(s=>s.done);
+        const summ=ds.map(s=>effType==='weight'?`${s.w}\u00D7${s.r}`:effType==='bodyweight'?`${s.r}`:effType==='seconds'?`${s.w}s`:`${s.w}/side`).join(' \u00B7 ');
+        return `<div class="exb done-c${orig.priority==='must'?' must':''}" onclick="togOpenDone('${gd.label}',${ei})"><div class="exhd"><div style="flex:1"><div class="exn done" style="font-weight:700">${escHtml(chosenOpt?ex.chosenType:ex.name)} &#x2713;</div><div style="font-size:12px;color:var(--mut);margin-top:3px">${summ} &middot; tap to edit</div></div></div></div>`;
+      }
       const isSubbed=ex.name!==ex.origName;
       const subOpen=ws.subOpen===ei;
       const subs=SUBS[ex.origName]||[];
@@ -3624,7 +4189,8 @@ function renderToday(){
       <button class="skipopt" onclick="skipSession('busy')">Too busy</button>
       <button class="skipopt" style="color:var(--mut);font-weight:500" onclick="document.getElementById('skipsheet').style.display='none'">Cancel</button>
     </div>`;
-    showStickyBtn(true,gd.label,seqIdx);
+    /* v5.29: floated over the muscle map and the check-in before anything was logged */
+    showStickyBtn(anySetDone,gd.label,seqIdx);
     startTimerTick(gd.label);
   }
 
@@ -5778,6 +6344,8 @@ function renderHistory(){
   }
 
   const symH=[];for(let d=0;d<7;d++){const dt=new Date(now);dt.setDate(dt.getDate()-d);const s=lsG('sym:'+dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'));if(s&&s.energy)symH.push(s);}
+  /* v5.29: moved here from the top of Today - it's a records export, not a training-day action */
+  html+=`<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn btn-ghost btn-sm" onclick="healthSummaryExport()">&#x1F4CB; Doctor summary</button></div>`;
   if(symH.length){
     html+=`<div class="card"><div class="cl">Health log &mdash; 7 days</div><div class="ct" style="margin-bottom:10px">Show to your specialist</div>
       ${symH.map(s=>`<div class="hitem"><div style="display:flex;justify-content:space-between;align-items:center">
