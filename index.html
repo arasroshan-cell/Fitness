@@ -5540,7 +5540,12 @@ function getNextTargetWeight(orig,trackName,w,r,rir){
   if(hist.length>=6){
     const refW=parseFloat(hist[Math.max(0,hist.length-8)].best.w);
     if(refW>0){
-      const maxRealistic=round(refW*1.10);
+      /* v5.29 real bug (found in the UX review screenshots): this cap could land BELOW the weight
+         just lifted - hip thrust done at 117.5kg x10 with 3 in reserve, 8 sessions after ~93kg,
+         was prescribed 102.5kg (93 x 1.10) for the next session. It limits how fast the weight
+         climbs; it must never cut below what was actually lifted. A real miss is still handled
+         by the e1RM cap above. */
+      const maxRealistic=Math.max(Math.min(recW,w),round(refW*1.10));
       if(recW>maxRealistic)recW=maxRealistic;
     }
   }
