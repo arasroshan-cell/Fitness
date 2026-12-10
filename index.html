@@ -2346,7 +2346,11 @@ function liveCoachAdjust(dl,ei,si){
   ex.sets.forEach((s,i)=>{
     if(i<=si||s.done||s.isDrop||s.cut||(amberToday&&hadPlan&&!s.pr))return;
     const cur=parseFloat(s[valueField])||0;
-    let projected=Math.max(1,Math.round((got+extra)*curveAt(i)/curveAt(si)));
+    /* scale each set's own plan by how the latest set did against ITS plan, so a set done exactly as
+       planned changes nothing (rounding through the curve used to "lower" the next set after a hit);
+       without a plan on both, project down the fatigue curve */
+    const pf='p'+valueField,pl=parseFloat(completed[pf]),pi=parseFloat(s[pf]);
+    let projected=Math.max(1,Math.round(pl>0&&pi>0?pi*(got+extra)/pl:(got+extra)*curveAt(i)/curveAt(si)));
     if(orig.inputType==='seconds')projected=Math.max(5,Math.round(projected/5)*5);
     if(amberToday&&cur>0&&projected>cur)return;
     if(projected===cur)return;
@@ -3468,7 +3472,7 @@ function focusSetRole(dl,ei,si){
   if(eff==='weight'&&top>0&&si<top)return def.compound===false?'FEELER':'WARM-UP';
   if(isFailureSet(def,ex,si))return'TO FAILURE';
   if(eff==='weight'&&si===top)return'TOP SET';
-  if(eff==='weight'&&si>top)return'BACK-OFF';
+  if(eff==='weight'&&top>=0&&si>top)return'BACK-OFF';/* v5.31: a first-time exercise has no plan (top -1) - its sets are work sets, not back-offs */
   return'WORK SET';
 }
 function focusLineKind(kind,move){
