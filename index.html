@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Fitness v5.30</title>
+<title>Fitness v5.31</title>
 <style>
 /* v5.14 "Midnight Aurora" refresh: Boss found the old warm-brown/single-amber theme flat
    (83 uses of one amber tone, 33 of one burnt-orange, against one dark-brown background - real
@@ -343,7 +343,7 @@ body.focus-on .sticky-wrap,body.focus-on .rest-bubble{display:none!important}
 <div class="hdr">
   <div class="hdr-toprow">
     <div class="ht">Fitness</div>
-    <div class="vtag" title="build 2026-12-02">v5.30</div>
+    <div class="vtag" title="build 2026-12-10">v5.31</div>
   </div>
   <div class="hs" id="hsub">Loading...</div>
   <div class="mrow">
@@ -399,7 +399,7 @@ const DAYS=[
     {n:'Overhead tricep extension',ss:'B',s:3,r:'10\u201315',nt:'Second half of the superset \u00b7 last set to failure \u00b7 Rope attachment \u2014 lets wrists rotate through the stretch',priority:'must',compound:false,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Triceps (long head)'],secondaryMuscles:[],tip:'Elbows point forward, not flared out to the sides \u2014 that\u2019s what keeps tension on the long head.'}
   ]},
   {label:'Pull day',focus:'Back \u00b7 Traps \u00b7 Biceps \u00b7 Calves',time:'~6pm',ex:[
-    {n:'Pull-ups (unassisted)',s:4,r:'Max reps',nt:'Full range at the bottom \u2014 no kipping or swinging, exhale as you pull',priority:'must',noweight:true,inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',primaryMuscles:['Lats'],secondaryMuscles:['Biceps','Mid-back'],tip:'Full extension at the bottom, drive your elbows down and back \u2014 no kipping or swinging.'},
+    {n:'Pull-ups (unassisted)',s:4,r:'6\u201310',addKgOverTop:true,nt:'Full range at the bottom \u2014 no kipping or swinging, exhale as you pull',priority:'must',noweight:true,inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',primaryMuscles:['Lats'],secondaryMuscles:['Biceps','Mid-back'],tip:'Full extension at the bottom, drive your elbows down and back \u2014 no kipping or swinging.'},
     {n:'Seated cable row',s:4,r:'8\u201312',nt:'Exhale as you pull \u2014 no breath holding',priority:'must',compound:true,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Mid-back'],secondaryMuscles:['Lats','Biceps','Traps'],tip:'Chest up, pull to your lower ribs \u2014 if your lower back is rounding, drop the weight.'},
     {n:'Lat pulldown',s:3,r:'8\u201312',nt:'',priority:'optional',compound:true,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Lats'],secondaryMuscles:['Biceps'],tip:'Lead with your elbows, pull to your upper chest \u2014 don\u2019t lean back to cheat the weight down.'},
     {n:'Face pulls',ss:'A',s:3,r:'15\u201320',nt:'Superset with shrugs \u2014 go straight into it, rest after the pair \u00b7 Never skip \u2014 shoulder health \u00b7 rope attachment, not optional for this one',priority:'must',compound:false,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Rear delts','Traps'],secondaryMuscles:['Rotator cuff'],tip:'Pull to eye level and rotate your hands outward at the end, like drawing a bow \u2014 that\u2019s what makes it work.'},
@@ -424,7 +424,7 @@ const DAYS=[
         nt:'Back flat against the pad \u2014 exhale as you lift, never hold your breath \u00b7 lower slowly, no swinging'}]}
   ]},
   {label:'Upper body',focus:'Shoulders \u00b7 Back \u00b7 Arms \u00b7 Legs second hit',time:'~10\u201311am',ex:[
-    {n:'Pull-ups (unassisted)',s:3,r:'Max reps',nt:'',priority:'must',noweight:true,inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',primaryMuscles:['Lats'],secondaryMuscles:['Biceps','Mid-back'],tip:'Full extension at the bottom, drive your elbows down and back \u2014 no kipping or swinging.'},
+    {n:'Pull-ups (unassisted)',s:3,r:'6\u201310',addKgOverTop:true,nt:'',priority:'must',noweight:true,inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',primaryMuscles:['Lats'],secondaryMuscles:['Biceps','Mid-back'],tip:'Full extension at the bottom, drive your elbows down and back \u2014 no kipping or swinging.'},
     {n:'Dips (chest-focused, forward lean)',s:3,r:'8\u201312',addKgOverTop:true,nt:'Lower chest \u2014 lean forward, elbows flared \u00b7 exhale on push \u2014 never hold breath',priority:'must',compound:true,inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',primaryMuscles:['Lower chest'],secondaryMuscles:['Triceps','Front delts'],tip:'Lean forward and let your elbows flare \u2014 staying upright turns this into a triceps move instead.'},
     {n:'Seated cable row',s:4,r:'8\u201312',nt:'Exhale as you pull \u2014 no breath holding',priority:'must',compound:true,inputType:'weight',wlabel:'Stack weight',primaryMuscles:['Mid-back'],secondaryMuscles:['Lats','Biceps','Traps'],tip:'Chest up, pull to your lower ribs \u2014 if your lower back is rounding, drop the weight.'},
     {n:'Lateral raises',ss:'A',s:5,r:'12\u201320',nt:'Superset with rear delt fly \u2014 go straight into it, rest after the pair \u00b7 last set to failure',priority:'must',compound:false,inputType:'weight',wlabel:'Per dumbbell (each hand)',primaryMuscles:['Side delts'],secondaryMuscles:[],tip:'Lead with your elbows, not your hands \u2014 stop at shoulder height, don\u2019t swing it up.'},
@@ -2155,6 +2155,7 @@ function isFailureSet(orig,ex,si){
   let last=-1;(ex.sets||[]).forEach((st,i)=>{if(!st.isDrop)last=i;});
   return si===last;
 }
+const REST_SWITCH_S=30,REST_COMPOUND_S=180,REST_ISOLATION_S=75;
 function togDone(dl,ei,si){
   if(!WS[dl])return;
   const set=WS[dl].ex[ei].sets[si];
@@ -2167,10 +2168,13 @@ function togDone(dl,ei,si){
       const orig=findExDef(getTrackName(dl,ei))||findExDef(WS[dl].ex[ei].origName);
       const isCompound=orig?orig.compound!==false:true;
       const partner=supersetPartnerIdx(dl,ei);
-      /* v5.29: the warm-up/feeler set before the top set is deliberately light - a full 150s rest after
-         it only adds time (Boss: "value time vs effort"). 60s, or the 15s superset switch. */
+      /* v5.29: the warm-up/feeler set before the top set is deliberately light - a full rest after
+         it only adds time (Boss: "value time vs effort"). 60s, or the superset switch.
+         v5.31 (ROS-202, Boss agreed 8 Dec after the 4 Dec push day): the 15s superset switch was not
+         enough to walk between stations and the 150s compound rest left him short. Switch 30s,
+         compound 180s, isolation 75s. In focus mode the timer is now a minimum, not a starting gun. */
       const effT=getEffType(dl,ei);const topI=effT==='weight'?getTopSetIdx(WS[dl].ex[ei],effT):0;
-      startRestTimer(partner>ei?15:(topI>0&&si<topI?60:(isCompound?150:75)));
+      startRestTimer(partner>ei?REST_SWITCH_S:(topI>0&&si<topI?60:(isCompound?REST_COMPOUND_S:REST_ISOLATION_S)));
     }
   }
   if(WS[dl].infoOpen===ei)WS[dl].infoOpen=null;
@@ -2191,6 +2195,12 @@ function currentBodyweight(){
    compound ramp, since that set is meant to feel easy and reacting to it would be a false
    alarm. Scoped to weight-type exercises, where weight and reps combine into one comparable
    number; bodyweight, timed and per-side exercises need a different mechanism entirely. */
+/* v5.31 (ROS-201): capacity lost per set after the latest working set. Was 0.97 (under a rep), which
+   is why every back-off on the 4 Dec push day asked for more than he had. Calibrated from his own
+   export (1 Nov - 8 Dec, Epley with untapped RIR read as 1): the 15 consecutive working-set pairs
+   since programme v2 lost a median 5.4% and a mean 7.5% of capacity per set. 0.94 sits between them:
+   about 2.5 reps at 10-rep work. Recalibrate once a fortnight of 180s-rest sessions is logged. */
+const LIVE_FATIGUE_PER_SET=0.94;
 function liveCoachAdjust(dl,ei,si){
   const ex=WS[dl].ex[ei];
   /* v5.22: the exercise actually being done (sub or chosen option), not the day template's
@@ -2237,7 +2247,29 @@ function liveCoachAdjust(dl,ei,si){
        plan must undo the earlier raise, not leave it behind. */
     const resetCoached=()=>ex.sets.forEach((s,i)=>{if(i>si&&!s.done&&s.lc0){s.w=s.lc0.w;s.r=s.lc0.r;delete s.lc0;}});
     resetCoached();
-    if(!weighted.length)return;
+    if(!weighted.length){
+      /* v5.31 (ROS-204, Boss 6 Dec): a first-time exercise (nothing in history, so no plan on any set)
+         got no coaching at all - every later set stayed blank. Now the latest set done sets the rest:
+         same weight, reps from what it showed (reps + RIR) minus the fatigue allowance per set, 1 in
+         reserve (0 on a to-failure set). Only blank sets are filled - anything he typed is left alone,
+         and the next set done re-seeds them (resetCoached above puts the blanks back first). */
+      const noPlan=!ex.sets.some(s=>!s.isDrop&&parseFloat(s.pw)>0);
+      const aw=parseFloat(completed.w),ar=parseInt(completed.r);
+      if(!noPlan||!(aw>0)||!(ar>0)||!(load(aw)>0))return;
+      const e0=estimate1RM(load(aw),ar+(typeof completed.rir==='number'?completed.rir:1));
+      if(!e0||!e0.value)return;
+      const rng=parseTargetRepRange(orig.r);
+      const repsAt0=(cap,l)=>{let n=0;for(let r=1;r<=30;r++){const e=estimate1RM(l,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;};
+      ex.sets.forEach((s,i)=>{
+        if(i<=si||s.done||s.isDrop||s.cut)return;
+        if(String(s.w||'')!==''||String(s.r||'')!=='')return;
+        s.lc0={w:s.w,r:s.r};
+        s.w=String(aw);
+        const reps=repsAt0(e0.value*Math.pow(LIVE_FATIGUE_PER_SET,i-si),load(aw))-(isFailureSet(orig,ex,i)?0:1);
+        s.r=String(Math.min(rng.high+2,Math.max(1,reps)));
+      });
+      return;
+    }
     let sumW=0,sumWR=0;
     weighted.forEach((w,pos)=>{const wt=Math.pow(4,pos);sumW+=wt;sumWR+=wt*w.ratio;});
     const raw=sumWR/sumW;
@@ -2251,7 +2283,13 @@ function liveCoachAdjust(dl,ei,si){
        way still changes nothing; two reps always does. */
     const last=weighted[weighted.length-1];
     const band=1.5/(31+(parseInt(ex.sets[last.i].pr)||10));
-    if(Math.abs(raw-1)<band)return;
+    /* v5.31 (ROS-201, Boss: two sets in a row one short is a miss, not noise): one rep short on two
+       working sets running is real evidence, so it now moves the rest of the session even though each
+       one alone sits inside the band. */
+    const oneRep=i=>0.75/(31+(parseInt(ex.sets[i].pr)||10));
+    const prev=weighted.length>=2?weighted[weighted.length-2]:null;
+    const twoShort=!!prev&&last.ratio<1-oneRep(last.i)&&prev.ratio<1-oneRep(prev.i);
+    if(Math.abs(raw-1)<band&&!twoShort)return;
     /* v5.22, found by the month simulation: an Amber-day Bench 55x16 against a planned x6 gave
        a raw ratio of ~1.9, which rescaled the rest of the session to 105kg - including the set
        Amber had deliberately left blank - and that heavy single then became the next session's
@@ -2271,7 +2309,7 @@ function liveCoachAdjust(dl,ei,si){
     const anchor=last;
     const repsAt=(cap,l)=>{let n=0;for(let r=1;r<=30;r++){const e=estimate1RM(l,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;};
     ex.sets.forEach((s,i)=>{
-      if(i<=si||s.done||(amberToday&&!s.pw))return;
+      if(i<=si||s.done||s.cut||(amberToday&&!s.pw))return;
       const base=parseFloat(s.pw)||parseFloat(s.w)||parseFloat(completed.w);
       if(!s.lc0)s.lc0={w:s.w,r:s.r};
       /* Assist: scale the real load (bodyweight - assist) and convert back to an assist number. */
@@ -2280,46 +2318,43 @@ function liveCoachAdjust(dl,ei,si){
       if(s.isDrop)return;
       const l=load(parseFloat(s.w));
       if(!(l>0))return;
-      const cap=anchor.cap*Math.pow(0.97,i-anchor.i);
+      const cap=anchor.cap*Math.pow(LIVE_FATIGUE_PER_SET,i-anchor.i);
       const reps=repsAt(cap,l)-(isFailureSet(orig,ex,i)?0:1);
       s.r=String(Math.min(high+2,Math.max(Math.max(1,low-2),reps)));
     });
     return;
   }
 
-  /* Bodyweight, seconds and reps_each: same principle, aggregated across completed sets
-     rather than reacting to the single latest one, compared against each set's own real
-     planned value where one exists (seconds/reps_each never get a pre-workout prefill, so
-     the very first completed set becomes the effective plan for the rest of the session). */
+  /* v5.31 (ROS-203): this branch used to be dead in practice. It compared every set against the FIRST
+     set actually done (so whatever he did on set 1 became the plan), ignored set 1 entirely, and only
+     moved on a 20% gap - Dips 7 then 5 against a 12/10/8 plan still asked for 8. Now: the latest set
+     done (reps, plus any extra reps in reserve he taps) projects every remaining set down the same
+     fatigue curve the prefill uses, from set 1 onwards. Never raises on an Amber day; an exercise that
+     came with a plan keeps its Amber-blanked row empty. Undone sets remember their planned value (lc0)
+     so a later RIR tap re-runs this from the plan, not from an earlier adjustment. */
   if(!['bodyweight','seconds','reps_each'].includes(orig.inputType))return;
-  if(si===0)return;
   const valueField=orig.inputType==='bodyweight'?'r':'w';
   const curve=getFatigueCurve(orig);
   const curveAt=i=>curve[i]!==undefined?curve[i]:curve[curve.length-1];
-  const firstVal=orig.inputType==='bodyweight'?parseInt(ex.sets[0].r):parseFloat(ex.sets[0].w);
-  if(!firstVal)return;
-  const ratios=[];
-  ex.sets.forEach((s,i)=>{
-    if(i>si||i===0||s.isDrop||!s.done)return;
-    const actualVal=orig.inputType==='bodyweight'?parseInt(s.r):parseFloat(s.w);
-    if(!actualVal)return;
-    const expectedVal=firstVal*curveAt(i);
-    if(expectedVal)ratios.push(actualVal/expectedVal);
-  });
-  if(!ratios.length)return;
-  let sumW=0,sumWR=0;
-  ratios.forEach((r,pos)=>{const wt=Math.pow(4,pos);sumW+=wt;sumWR+=wt*r;});
-  const ratio=sumWR/sumW;
-  if(ratio>0.8&&ratio<1.2)return;
+  const resetBw=()=>ex.sets.forEach((s,i)=>{if(i>si&&!s.done&&s.lc0){s.w=s.lc0.w;s.r=s.lc0.r;delete s.lc0;}});
+  resetBw();
+  const got=parseFloat(completed[valueField]);
+  if(!(got>0))return;
+  const extra=orig.inputType==='bodyweight'&&typeof completed.rir==='number'?Math.max(0,completed.rir-1):0;
   const amberToday=isAmberActiveToday();
-  if(ratio>1&&amberToday)return;
-  const baseline=firstVal*ratio;
-  /* On an Amber day, an exercise that came with a plan keeps its Amber-blanked row empty;
-     seconds/reps_each never get a plan, so their first set still sets it for the rest. */
   const hadPlan=ex.sets.some(s=>s.pr);
   ex.sets.forEach((s,i)=>{
-    if(i<=si||s.done||(amberToday&&hadPlan&&!s.pr))return;
-    const projected=Math.max(1,Math.round(baseline*curveAt(i)));
+    if(i<=si||s.done||s.isDrop||s.cut||(amberToday&&hadPlan&&!s.pr))return;
+    const cur=parseFloat(s[valueField])||0;
+    /* scale each set's own plan by how the latest set did against ITS plan, so a set done exactly as
+       planned changes nothing (rounding through the curve used to "lower" the next set after a hit);
+       without a plan on both, project down the fatigue curve */
+    const pf='p'+valueField,pl=parseFloat(completed[pf]),pi=parseFloat(s[pf]);
+    let projected=Math.max(1,Math.round(pl>0&&pi>0?pi*(got+extra)/pl:(got+extra)*curveAt(i)/curveAt(si)));
+    if(orig.inputType==='seconds')projected=Math.max(5,Math.round(projected/5)*5);
+    if(amberToday&&cur>0&&projected>cur)return;
+    if(projected===cur)return;
+    if(!s.lc0)s.lc0={w:s.w,r:s.r};
     s[valueField]=String(projected);
   });
 }
@@ -2491,7 +2526,9 @@ const Coach={
       sess.exercises.forEach(e=>{
         const def=findExDef(e.origName);
         if(!def)return;
-        const completedSets=(e.sets||[]).filter(s=>s.done&&!s.isDrop).length;
+        /* v5.31 (ROS-208, Boss 8 Dec): a drop set counts as HALF a set toward weekly volume - it used to
+           count as nothing, so the only way to add one was to lose credit for the effort. */
+        const completedSets=(e.sets||[]).filter(s=>s.done&&!s.isDrop).length+0.5*(e.sets||[]).filter(s=>s.done&&s.isDrop).length;
         if(!completedSets)return;
         (def.primaryMuscles||[]).forEach(m=>{sets[m]=(sets[m]||0)+completedSets;});
         (def.secondaryMuscles||[]).forEach(m=>{sets[m]=(sets[m]||0)+completedSets*0.5;});
@@ -2834,7 +2871,9 @@ function saveSession(dl,seqIdx,explicitDate){
     const best=bestSetOf(workingSets,effOrig.inputType,!!effOrig.assistWeight);
     const isPR=checkPR(effName,best,effOrig.inputType,saveDate,!!effOrig.assistWeight);
     if(isPR)newPRs.push(effName);
-    const exVolume=notPerformed?0:computeExVolume(doneSets,effOrig.inputType);
+    /* v5.31 (ROS-208): a done drop set adds half its volume (freshness and the session total read this) */
+    const doneDrops=ex.sets.filter(st=>st.isDrop&&st.done===true);
+    const exVolume=notPerformed?0:computeExVolume(doneSets,effOrig.inputType)+(doneDrops.length?0.5*computeExVolume(doneDrops,effOrig.inputType):0);
     /* v5.30: skipped today but has history - not "No data yet" */
     const suggestion=notPerformed&&getExHistory(effName).length?'Not done today \u2014 next time picks up from your last session':getSuggestion(effOrig,best,effName);
     return{name:effName,origName:effOrigName,best,sets:ex.sets.map(({lc0,...st})=>st),chosenType:ex.chosenType,suggestion,isPR,inputType:effOrig.inputType,exVolume,notPerformed};
@@ -2943,6 +2982,42 @@ function unskipSession(){
   Data.session.delete();
   const mlog=lsG('mlog:'+monthKey())||{};delete mlog[todayKey()];lsS('mlog:'+monthKey(),mlog);
   renderToday();
+}
+/* v5.31 (ROS-207, Boss agreed 8 Dec): blank days. A day with nothing logged was invisible - it could be
+   planned rest or a missed session, and the consistency score could not tell. On ~4 days a week most blank
+   days are rest, so asking about every one would nag: the question only appears once there are 2+ blank
+   days in a row right before today, after the last logged day (never before the first one), within the
+   last 14 days. Planned rest is neutral (nothing written to the score); Missed counts exactly like a
+   Skip in the consistency score (an mlog skip, reason "missed"). Neither writes a session, so History,
+   day coverage and progression are untouched. Answers are kept per date, so a day is never asked twice. */
+function getBlankDayRun(){
+  const ans=lsG('blank_days')||{};
+  const mlogAt=d=>(lsG('mlog:'+d.slice(0,7))||{})[d];
+  const run=[];
+  for(let i=1;i<=14;i++){
+    const d=dateDaysAgo(i);
+    if(Data.session.get(d)||mlogAt(d)||ans[d])return run.length>=2?run.reverse():[];
+    run.push(d);
+  }
+  return[];
+}
+function answerBlankDays(kind){
+  const run=getBlankDayRun();if(!run.length)return;
+  const ans=lsG('blank_days')||{};
+  run.forEach(d=>{
+    ans[d]=kind==='missed'?'missed':'rest';
+    if(kind==='missed'){const mk='mlog:'+d.slice(0,7);const m=lsG(mk)||{};if(!m[d])m[d]={type:'skip',reason:'missed',dl:''};lsS(mk,m);}
+  });
+  lsS('blank_days',ans);renderToday();
+}
+function blankDaysHtml(){
+  const run=getBlankDayRun();if(!run.length)return'';
+  const nice=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  return`<div class="cs" style="margin-top:10px;padding:8px 10px;background:var(--c2);border-radius:10px">${run.length} days with nothing logged (${run.map(nice).join(', ')}). Planned rest, or missed?
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="answerBlankDays('rest')">Planned rest</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="answerBlankDays('missed')">Missed</button>
+    </div></div>`;
 }
 function skipSession(reason){
   if(editingDate){adHocDay=null;adHocSeqIdx=null;editingDate=null;}
@@ -3113,7 +3188,7 @@ function healthSummaryExport(){
     navigator.share({title:'Health summary '+todayKey(),text}).catch(()=>showTextModal('Health summary',text));
   }else{showTextModal('Health summary',text);}
 }
-const APP_VERSION='v5.30';
+const APP_VERSION='v5.31';
 function checkUpdate(){
   if(!navigator.onLine)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(txt=>{
@@ -3319,8 +3394,12 @@ const COACH_LINES={
   hit:{drill:['Target met. That\u2019s the minimum, not a medal.','Done. Don\u2019t celebrate. Next.','That\u2019s the job. Do it again.'],commanding:['On target. Next.','Hit. Keep the standard.'],calm:['Right on target \u2014 well done.','Spot on.']},
   beat:{drill:['More than asked. The weight goes up. No arguing.','You were holding back. Not any more.','Good. The bar just got heavier.'],commanding:['Above target. Load goes up.','Beat it. Coach is raising the bar.'],calm:['Above target \u2014 the next set adjusts up.','Strong set.']},
   easy:{drill:['Too easy. You lied to the bar. Heavier. Now.','That was a warm-up with extra steps. Load it.','If it\u2019s that easy, it\u2019s not working. Up.'],commanding:['Far too easy. Weight goes up.','Too light. Adjusting up.'],calm:['That looked easy \u2014 the next set goes up.','Plenty left \u2014 heavier next.']},
-  close:{drill:['One short. Close isn\u2019t done.','One rep from the job. Finish it next set.','Almost doesn\u2019t count. Same weight. Own it.'],commanding:['One short. Hold the weight.','Close. Same weight next set.'],calm:['Just one short \u2014 keep the weight.','Nearly \u2014 same weight next set.']},
-  miss:{drill:['Missed. Weight comes down. Earn it back.','Short. Tighten up and own the next one.','That one beat you. The next one doesn\u2019t.'],commanding:['Missed. Coach drops the load.','Short of target. Adjusting down.'],calm:['Below target \u2014 the next set comes down a little.','That\u2019s fine \u2014 we\u2019ll adjust.']},
+  /* v5.31 (ROS-198): the old miss/close lines ("Close isn\u2019t done", "Own it", "The next one doesn\u2019t")
+     told him to fight for the rep he did not have - that is how a grinding, breath-held rep happens,
+     which is never allowed. Short lines now say the coach adjusts and the next set is clean reps,
+     breathing out every rep, stopping when form slips. Still blunt in drill tone. */
+  close:{drill:['One short. Fine. Clean reps beat ugly ones.','One short. Same weight. Smooth reps, breathe out on every one.','Close. Next set: same weight, no grinding.'],commanding:['One short. Hold the weight, clean reps.','Close. Same weight next set.'],calm:['Just one short \u2014 keep the weight.','Nearly \u2014 same weight next set.']},
+  miss:{drill:['Short. Coach drops the load. Clean reps only.','Short. Lighter next set. Stop when form slips.','Short. Adjusted. Breathe out every rep, never hold it.'],commanding:['Short. Coach drops the load.','Short of target. Adjusting down.'],calm:['Below target \u2014 the next set comes down a little.','That\u2019s fine \u2014 we\u2019ll adjust.']},
   failok:{drill:['Empty tank. Exactly what I asked.','Failure reached. That\u2019s where growth lives.','Nothing left. Good. That\u2019s the point.'],commanding:['To failure, as planned.','Failure set done.'],calm:['Last set taken to failure \u2014 well done.','Good effort on the last set.']},
   drop:{drill:['Drop set done. Now you can rest.','Squeezed it dry. Good.'],commanding:['Drop set logged.'],calm:['Drop set logged.']},
   logged:{drill:['Logged. Next.'],commanding:['Logged.'],calm:['Logged.']},
@@ -3328,12 +3407,12 @@ const COACH_LINES={
      the numbers don't make (found in the browser walk: "Load it." over an unchanged 130kg) */
   easy_hold:{drill:['Too easy. More reps next set. Every one of them.','You had plenty left. Next set: prove it.'],commanding:['Too easy. Next set asks for more.'],calm:['Plenty left \u2014 the next set asks for a bit more.']},
   beat_hold:{drill:['More than asked. Now do it again.','Good. Same standard next set. No dropping off.'],commanding:['Above target. Hold that standard.'],calm:['Above target \u2014 nice.']},
-  miss_hold:{drill:['Short. Same weight. Make it count.','Missed. No excuses on the next one.'],commanding:['Short of target. Same weight next set.'],calm:['A little short \u2014 same weight next set.']},
+  miss_hold:{drill:['Short. Same weight, smooth reps. Stop a rep early if it turns into a grind.','Short. Next set: clean reps, breathe out on every push.'],commanding:['Short of target. Same weight next set.'],calm:['A little short \u2014 same weight next set.']},
   /* v5.30: the exercise's LAST set has no next set - "same weight next set" or "the weight goes up"
      there promised something that was not going to happen. */
   beat_last:{drill:['More than asked. That\u2019s on the record now.','Finished above target. That\u2019s how it\u2019s done.'],commanding:['Above target. Logged.'],calm:['Above target to finish \u2014 nice.']},
-  close_last:{drill:['One short on the last one. Next time it\u2019s yours.'],commanding:['One short. Logged.'],calm:['Just one short \u2014 logged.']},
-  miss_last:{drill:['Short on the last one. Logged. Come back for it.'],commanding:['Short of target. Logged.'],calm:['A little short to finish \u2014 that\u2019s fine.']},
+  close_last:{drill:['One short on the last one. Logged. Clean reps count.'],commanding:['One short. Logged.'],calm:['Just one short \u2014 logged.']},
+  miss_last:{drill:['Short on the last one. Logged. The coach adjusts next time.'],commanding:['Short of target. Logged.'],calm:['A little short to finish \u2014 that\u2019s fine.']},
   go:{drill:['GO.','LIFT.','MOVE.'],commanding:['GO.','NEXT SET.'],calm:['Ready when you are.']},
   done:{drill:['Session done. Eat your protein. Sleep. Come back bigger.','That\u2019s the work. Now feed it.'],commanding:['Session complete. Protein, sleep, repeat.'],calm:['Session complete \u2014 great work today.']},
   mustdone:{drill:['Musts done. Got time? Then you\u2019re not done.','The minimum is done. Big is built in the extras.'],commanding:['Musts complete. Optional work next if you have time.'],calm:['All the must-dos are done \u2014 extras only if you have time.']}
@@ -3344,7 +3423,7 @@ function coachLine(kind,dl){
 }
 const VERDICT_STYLE={
   warm:{word:'WARMED UP',col:'var(--cyan)'},hit:{word:'HIT',col:'var(--grn)'},beat:{word:'BEAT IT',col:'var(--grn)'},
-  easy:{word:'TOO EASY',col:'var(--purple)'},close:{word:'1 SHORT',col:'var(--amb)'},miss:{word:'MISSED',col:'var(--red)'},
+  easy:{word:'TOO EASY',col:'var(--purple)'},close:{word:'1 SHORT',col:'var(--amb)'},miss:{word:'SHORT',col:'var(--red)'},
   failok:{word:'FAILURE',col:'var(--grn)'},drop:{word:'DROPPED',col:'var(--cyan)'},logged:{word:'LOGGED',col:'var(--cyan)'}
 };
 /* Exercise order = the list's order: must-dos first, then "if got time", then already-covered. */
@@ -3393,7 +3472,7 @@ function focusSetRole(dl,ei,si){
   if(eff==='weight'&&top>0&&si<top)return def.compound===false?'FEELER':'WARM-UP';
   if(isFailureSet(def,ex,si))return'TO FAILURE';
   if(eff==='weight'&&si===top)return'TOP SET';
-  if(eff==='weight'&&si>top)return'BACK-OFF';
+  if(eff==='weight'&&top>=0&&si>top)return'BACK-OFF';/* v5.31: a first-time exercise has no plan (top -1) - its sets are work sets, not back-offs */
   return'WORK SET';
 }
 function focusLineKind(kind,move){
@@ -3433,6 +3512,9 @@ function focusJudge(dl,ei,si,target){
   if(diff===null)return{kind:'logged'};
   let kind=diff>=3?'easy':diff>=1?'beat':diff===0?'hit':diff===-1?'close':'miss';
   if(fail&&diff>=0&&diff<3)kind='failok';
+  /* v5.31 (ROS-201): one short on two working sets in a row is a miss, not noise (the live coach treats it
+     the same way and lowers the rest). */
+  if(kind==='close'){for(let i=si-1;i>=0;i--){const p=ex.sets[i];if(!p.done||p.isDrop)continue;if(p.fj===-1)kind='miss';break;}}
   return{kind,diff,fail};
 }
 function focusFmt(dl,ei,v){
@@ -3499,7 +3581,7 @@ function focusGoTo(c){
   if(!c){_focus.ei=null;_focus.si=null;_focus.target=null;return;}
   /* the moment the musts are done, stop and ask before the optional work */
   if(!focusIsMust(dl,c.ei)&&!ws.focusOptOk&&focusOrder(dl).some(ei=>focusIsMust(dl,ei))){_focus.phase='mustdone';_focus.ei=c.ei;_focus.si=c.si;_focus.target=null;return;}
-  _focus.ei=c.ei;_focus.si=c.si;_focus.phase='set';
+  _focus.ei=c.ei;_focus.si=c.si;_focus.phase='set';_focus.subOpen=false;_focus.msg=null;
   const s=ws.ex[c.ei].sets[c.si];
   _focus.target={w:s.w,r:s.r};
 }
@@ -3514,7 +3596,9 @@ function focusAdvance(withGo){
 function focusTick(){
   if(!_focus.open)return;
   if(_focus.phase==='verdict'&&_focus.restArmed){
-    if(!_restTimerEndAt||_restTimerEndAt<=Date.now()){_focus.restArmed=false;focusAdvance(true);return;}
+    /* v5.31 (ROS-202): the rest timer is a MINIMUM. When it runs out the screen stays put, one soft
+       beep and buzz, and he goes when he is ready - it used to jump to the next set and shout GO. */
+    if(!_restTimerEndAt||_restTimerEndAt<=Date.now()){_focus.restArmed=false;_focus.restOver=true;focusBeep(523,150);focusBuzz([150]);renderFocus();return;}
     const rem=Math.max(0,(_restTimerEndAt-Date.now())/1000),dur=_restTimerDuration||1;
     const n=document.getElementById('fc-rest-num'),ring=document.getElementById('fc-rest-ring');
     if(n)n.textContent=Math.floor(Math.ceil(rem)/60)+':'+String(Math.ceil(rem)%60).padStart(2,'0');
@@ -3523,6 +3607,7 @@ function focusTick(){
   }
   const t=document.getElementById('fc-elapsed');const ws=_activeGd&&WS[_activeGd.label];
   if(t&&ws&&ws.startAt)t.textContent=getElapsed(ws.startAt);
+  const rs=document.getElementById('fc-rested');if(rs&&ws&&ws.lastSetAt)rs.textContent=getElapsed(ws.lastSetAt);
 }
 /* ---- inputs ---- */
 function focusStepSize(dl,ei,field){
@@ -3561,11 +3646,12 @@ function focusDone(){
   togDone(dl,ei,si);
   ws.focusLast=ei;
   const v=focusJudge(dl,ei,si,target);
+  set.fj=typeof v.diff==='number'?v.diff:null;
   if(v.fail&&eff!=='seconds'){set.rir=0;}
   saveDraft(dl);
   const move=ni>=0?focusMove(before,ws.ex[ei].sets[ni]):'none';
   _focus.verdict={...v,ei,si,target,actual:{w:set.w,r:set.r},nextIdx:ni,before,move,line:coachLine(focusLineKind(v.kind,move),dl)};
-  _focus.phase='verdict';_focus.beeped3=false;
+  _focus.phase='verdict';_focus.beeped3=false;_focus.restOver=false;
   _focus.restArmed=!!(_restTimerEndAt&&_restTimerEndAt>Date.now());
   focusBuzz(v.kind==='miss'?[400]:v.kind==='close'?[200,80,200]:v.kind==='easy'||v.kind==='beat'?[80,60,80,60,80]:[120]);
   renderFocus();
@@ -3586,7 +3672,7 @@ function focusRIR(v){
   if(k!==vd.kind||move!==vd.move){vd.kind=k;vd.move=move;vd.line=coachLine(focusLineKind(k,move),_activeGd.label);}
   vd.rir=v;renderFocus();
 }
-function focusSkipRest(){skipRestTimer();_focus.restArmed=false;focusAdvance(true);}
+function focusSkipRest(){skipRestTimer();_focus.restArmed=false;focusAdvance(false);}
 function focusMoreRest(){extendRestTimer(30);}
 function focusSkipExercise(confirmText){
   const dl=_activeGd.label,ws=WS[dl];
@@ -3606,6 +3692,100 @@ function focusPain(){
 }
 function focusChoose(name){chooseExType(_activeGd.label,_focus.ei,name);const s=WS[_activeGd.label].ex[_focus.ei].sets[_focus.si];_focus.target={w:s.w,r:s.r};renderFocus();}
 function focusKeepGoing(){const ws=WS[_activeGd.label];ws.focusOptOk=true;saveDraft(_activeGd.label);const c=focusNextCursor(_activeGd.label,null);focusGoTo(c);if(!c)_focus.phase='done';renderFocus();}
+/* ---- v5.31 focus-mode controls (Boss 6 Dec, agreed 8 Dec): Sub, +Set / -Set, Drop, Free-session add ---- */
+/* ROS-205: Sub on the set screen until the exercise's first set is done - same list and same fresh prefill
+   as the list view's Sub (pickSub / resetSub), so the two views can never disagree. */
+function focusToggleSub(){_focus.subOpen=!_focus.subOpen;renderFocus();}
+function focusSub(name){
+  const dl=_activeGd.label,ei=_focus.ei,ex=WS[dl].ex[ei];
+  if(ex.sets.some(s=>s.done))return;
+  if(name===ex.origName)resetSub(dl,ei);else pickSub(dl,ei,name);
+  _focus.subOpen=false;
+  if(!_focus.open||!_activeGd||_activeGd.label!==dl)return;
+  const si=WS[dl].ex[ei].sets.findIndex(s=>!s.done&&!s.cut);
+  focusGoTo(si>=0?{ei,si}:focusNextCursor(dl,ei));
+  renderFocus();
+}
+/* ROS-206: an added set never comes in blank. Its target is what the latest working set showed (reps +
+   RIR) minus the fatigue allowance per set - the live coach's own maths - at that set's weight. With
+   nothing done yet it copies the last planned set. The target is also its plan (pw/pr), so the live
+   coach judges it like any other set. */
+function focusAddedTarget(dl,ei,idx){
+  const ex=WS[dl].ex[ei],eff=getEffType(dl,ei),def=focusDef(dl,ei);
+  const top=getTopSetIdx(ex,eff);
+  let li=-1;ex.sets.forEach((s,i)=>{if(i!==idx&&s.done&&!s.isDrop&&!(eff==='weight'&&top>0&&i<top))li=i;});
+  const plannedLast=[...ex.sets].reverse().find(s=>!s.isDrop&&s!==ex.sets[idx]&&(s.w||s.r));
+  if(li<0)return plannedLast?{w:plannedLast.w||'',r:plannedLast.r||''}:{w:'',r:''};
+  const L=ex.sets[li];
+  if(eff==='weight'){
+    const w=parseFloat(L.w),r=parseInt(L.r);
+    if(!(w>0)||!(r>0)||def.assistWeight)return{w:L.w,r:String(Math.max(1,(r||1)-1))};
+    /* the added set sits after every planned set, so it is done at the weight of the set before it
+       (a back-off, not the top set), with one fatigue step per set in between */
+    const pw=parseFloat(plannedLast&&plannedLast.w)>0?parseFloat(plannedLast.w):w;
+    const e=estimate1RM(w,r+(typeof L.rir==='number'?L.rir:1));
+    const cap=e&&e.value?e.value*Math.pow(LIVE_FATIGUE_PER_SET,idx-li):0;
+    let n=0;for(let k=1;k<=30;k++){const q=estimate1RM(pw,k);if(q&&q.value<=cap+1e-6)n=k;else break;}
+    return{w:String(pw),r:String(Math.max(1,n-(isFailureSet(def,ex,idx)?0:1)))};
+  }
+  if(eff==='bodyweight'){
+    const curve=getFatigueCurve(def),at=i=>curve[i]!==undefined?curve[i]:curve[curve.length-1];
+    return{w:L.w||'',r:String(Math.max(1,Math.round((parseInt(L.r)||1)*at(idx)/at(li))))};
+  }
+  return{w:L.w||'',r:L.r||''};
+}
+function focusAddSet(){
+  const dl=_activeGd.label,ei=_focus.ei,ex=WS[dl].ex[ei];
+  let at=0;ex.sets.forEach((s,i)=>{if(!s.isDrop)at=i+1;});
+  ex.sets.splice(at,0,{w:'',r:'',pw:'',pr:'',done:false,isDrop:false,added:true});
+  const t=focusAddedTarget(dl,ei,at);
+  Object.assign(ex.sets[at],{w:t.w,r:t.r,pw:t.w,pr:t.r});
+  if(_focus.phase==='set'&&_focus.si>=at)_focus.si++;
+  saveDraft(dl);renderFocus();
+}
+/* ROS-206: -Set takes the LAST untouched set off. A set he added is removed; a planned set is marked cut
+   (exactly like the Amber trim), so the must-do check, completion and the verdict ignore it and the
+   plan stays readable. The top set can never be cut before it is done - that is Skip exercise. */
+function focusCutSet(){
+  const dl=_activeGd.label,ei=_focus.ei,ex=WS[dl].ex[ei],eff=getEffType(dl,ei);
+  const top=getTopSetIdx(ex,eff);
+  let c=-1;ex.sets.forEach((s,i)=>{if(!s.done&&!s.cut&&!s.isDrop&&i!==top)c=i;});
+  if(c<0){focusBuzz(120);_focus.msg='The top set stays - use Skip exercise to drop the whole exercise.';renderFocus();return;}
+  const wasCur=_focus.phase==='set'&&c===_focus.si;
+  if(ex.sets[c].added)ex.sets.splice(c,1);else{ex.sets[c].cut=true;ex.sets[c].w='';ex.sets[c].r='';}
+  _focus.msg=null;saveDraft(dl);
+  if(wasCur){const n=focusNextCursor(dl,ei);focusGoTo(n);if(!n)_focus.phase='done';}
+  renderFocus();
+}
+/* ROS-208 (Boss 8 Dec): a Drop button after the LAST set of an ISOLATION weight exercise. Uses the list's
+   addDropSet (weight one real step lighter, reps hinted from the set just done) and starts it straight
+   away - a drop set has no rest. */
+function focusCanDrop(dl,ei){
+  const ex=WS[dl]&&WS[dl].ex[ei];if(!ex)return false;
+  return getEffType(dl,ei)==='weight'&&focusDef(dl,ei).compound===false&&ex.sets.some(s=>s.done)&&ex.sets.every(s=>s.done||s.cut);
+}
+function focusDrop(){
+  const dl=_activeGd.label,vd=_focus.verdict;if(!vd||!focusCanDrop(dl,vd.ei))return;
+  addDropSet(dl,vd.ei);
+  skipRestTimer();_focus.restArmed=false;
+  const ex=WS[dl].ex[vd.ei];
+  WS[dl].focusSkip=(WS[dl].focusSkip||[]).filter(x=>x!==vd.ei);
+  focusGoTo({ei:vd.ei,si:ex.sets.length-1});renderFocus();
+}
+/* ROS-204: Free sessions can add the next exercise without leaving focus mode. */
+function focusFreeAddOpen(on){_focus.freeAdd=on;renderFocus();if(on)setTimeout(()=>{const i=document.getElementById('fc-free-q');if(i&&i.focus)i.focus();},30);}
+function focusFreeFilter(q){
+  const query=String(q||'').toLowerCase();
+  document.querySelectorAll('.fc-free-row').forEach(r=>{r.style.display=r.dataset.name.includes(query)?'flex':'none';});
+}
+function focusFreeAdd(name){
+  if(!adHocDay||adHocDay.label!=='Free session')return;
+  addToFreeSession(name);
+  const ws=WS['Free session'],ei=ws.ex.length-1;
+  _focus.freeAdd=false;
+  if(ei>=0&&ws.ex[ei].origName===name){ws.focusLast=ei;focusGoTo({ei,si:0});}
+  renderFocus();
+}
 function focusFinish(){
   const dl=_activeGd.label,seq=_activeSeqIdx;
   const anyDone=WS[dl].ex.some(e=>e.sets.some(s=>s.done));
@@ -3651,8 +3831,10 @@ function renderFocus(){
       <div class="fc-line">${coachLine('done',dl)}</div>
       <div class="fc-stats"><div><b>${st.sets}</b><span>sets</span></div><div><b>${st.vol.toLocaleString()}</b><span>kg moved</span></div><div><b>${st.best.length}</b><span>new bests</span></div></div>
       ${st.best.length?`<div class="fc-sub">\u2605 ${st.best.map(escHtml).join(', ')}</div>`:''}
+      ${dl==='Free session'&&_focus.freeAdd?`<input id="fc-free-q" class="genin" placeholder="Search exercises..." oninput="focusFreeFilter(this.value)" style="margin-top:14px;width:100%">
+        <div class="fc-free-list" style="max-height:38vh;overflow-y:auto;width:100%;text-align:left">${getFreeSessionExerciseList().map(e=>`<div class="free-ex-row fc-free-row" data-name="${escHtml(e.n.toLowerCase())}" onclick="focusFreeAdd('${e.n.replace(/'/g,"\\'")}')"><span>${escHtml(e.n)}</span><span style="color:var(--cyan);font-size:18px">+</span></div>`).join('')}</div>`:''}
     </div>
-    <div class="fc-bottom"><button class="fc-done" onclick="focusFinish()">SAVE &amp; FINISH</button>
+    <div class="fc-bottom">${dl==='Free session'&&!_focus.freeAdd?`<button class="fc-done" style="background:var(--c2);color:var(--cyan)" onclick="focusFreeAddOpen(true)">+ ADD AN EXERCISE</button>`:''}${dl==='Free session'&&_focus.freeAdd?`<button class="fc-ghost" onclick="focusFreeAddOpen(false)">Cancel</button>`:''}<button class="fc-done" onclick="focusFinish()">SAVE &amp; FINISH</button>
       <button class="fc-ghost" onclick="closeFocus()">Review in the list first</button></div>`;
   }else if(ph==='mustdone'){
     const left=order.filter(ei=>!focusIsMust(dl,ei)&&ws.ex[ei].sets.some(s=>!s.done&&!s.cut)&&!skip.has(ei));
@@ -3681,6 +3863,7 @@ function renderFocus(){
         <div class="fc-next-v">${focusFmt(dl,nxt.ei,{w:ns.w,r:ns.r})}</div>
         ${changed?`<div class="fc-coach">${refBlank?'COACH SET IT FROM THIS SET':`COACH ${up?'\u2191 RAISED':'\u2193 LOWERED'} IT \u00B7 was ${focusFmt(dl,nxt.ei,ref)}`}</div>`:''}</div>`;
     }else nextHtml=`<div class="fc-next"><div class="fc-next-l">THAT WAS THE LAST SET</div></div>`;
+    if(nxt&&!_focus.restArmed&&_focus.restOver)nextHtml=`<div class="fc-sub" style="color:var(--grn)">Minimum rest done \u00B7 rested <span id="fc-rested">${ws.lastSetAt?getElapsed(ws.lastSetAt):''}</span> \u00B7 go when you are ready</div>`+nextHtml;
     const st=vd?VERDICT_STYLE[vd.kind]||VERDICT_STYLE.logged:null;
     const eff=vd?getEffType(dl,vd.ei):null;
     const showRIR=vd&&!vd.fail&&['hit','beat','close','miss','easy'].includes(vd.kind)&&(eff==='weight'||eff==='bodyweight');
@@ -3693,12 +3876,13 @@ function renderFocus(){
       <div class="fc-sub">${focusFmt(dl,vd.ei,vd.actual)}${vd.target&&(vd.target.w||vd.target.r)&&vd.kind!=='drop'?` <span style="color:var(--dim)">vs ${focusFmt(dl,vd.ei,vd.target)}</span>`:''}${diffTxt?` \u00B7 ${diffTxt}`:''}</div>`:`<div class="fc-word" style="color:var(--cyan)">REST.</div>`}
       ${showRIR?`<div class="fc-rir"><div class="fc-rir-l">REPS LEFT IN THE TANK?</div><div class="fc-rir-b">${[0,1,2,3].map(v=>`<button class="${vd.rir===v?'on':''}" onclick="focusRIR(${v})">${v===3?'3+':v}</button>`).join('')}</div></div>`:''}
       ${restOn?`<div class="fc-rest"><svg viewBox="0 0 120 120" class="fc-ring"><circle cx="60" cy="60" r="54" stroke="var(--c3)" stroke-width="8" fill="none"/><circle id="fc-rest-ring" cx="60" cy="60" r="54" stroke="${st?st.col:'var(--cyan)'}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="${(339.3*(1-rem/(_restTimerDuration||1))).toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
-        <div class="fc-rest-in"><div id="fc-rest-num" class="fc-rest-num">${Math.floor(Math.ceil(rem)/60)}:${String(Math.ceil(rem)%60).padStart(2,'0')}</div><div class="fc-rest-l">${(_restTimerDuration||0)<=20?'SWITCH':'REST'}</div></div></div>`:''}
+        <div class="fc-rest-in"><div id="fc-rest-num" class="fc-rest-num">${Math.floor(Math.ceil(rem)/60)}:${String(Math.ceil(rem)%60).padStart(2,'0')}</div><div class="fc-rest-l">${(_restTimerDuration||0)<=REST_SWITCH_S?'SWITCH':'REST'}</div></div></div>`:''}
       ${nextHtml}
     </div>
     <div class="fc-bottom">
       <button class="fc-done" onclick="${restOn?'focusSkipRest()':'focusAdvance(false)'}">${restOn?'GO NOW':nxt?'NEXT SET':'FINISH'}</button>
       ${restOn?`<button class="fc-ghost" onclick="focusMoreRest()">+30s rest</button>`:''}
+      ${vd&&focusCanDrop(dl,vd.ei)?`<button class="fc-ghost" style="color:var(--cyan);border-color:var(--cyan)" onclick="focusDrop()">+ DROP SET (lighter, no rest)</button>`:''}
     </div>`;
   }else{
     const ei=_focus.ei,si=_focus.si,ex=ws.ex[ei],set=ex.sets[si];
@@ -3710,12 +3894,15 @@ function renderFocus(){
     const pr=Data.pr.get(getTrackName(dl,ei));
     const hist=getExHistory(getTrackName(dl,ei));const last=hist.length?hist[hist.length-1]:null;
     const needChoice=orig.inputType==='choice'&&!ex.chosenType;
+    const subList=SUBS[ex.origName]||[];
+    const canSub=!needChoice&&!set.isDrop&&!ex.sets.some(s=>s.done)&&(subList.length>0||ex.name!==ex.origName);
+    const subPanel=canSub&&_focus.subOpen?`<div class="fc-choice">${(ex.name!==ex.origName?[ex.origName]:[]).concat(subList.filter(n=>n!==ex.name)).map(n=>`<button onclick="focusSub('${n.replace(/'/g,"\\'")}')">${escHtml(n)}<span>${n===ex.origName?'back to the plan':escHtml(SUB_TYPE_OVERRIDE[n]?.wlabel||inferSubWlabel(n)||'')}</span></button>`).join('')}</div>`:'';
     const stepper=(field,label)=>`<div class="fc-step"><button class="fc-pm" onclick="focusStep('${field}',-1)" aria-label="Less ${label}">\u2212</button>
         <div class="fc-num"><input id="fc-in-${field}" type="number" inputmode="decimal" value="${escHtml(String(set[field]||''))}" placeholder="${escHtml(String((_focus.target&&_focus.target[field])||'0'))}" oninput="focusInput('${field}',this.value)"><span>${label}</span></div>
         <button class="fc-pm" onclick="focusStep('${field}',1)" aria-label="More ${label}">+</button></div>`;
     const cue=(def.nt||orig.nt||'').split(' \u00B7 ').filter(x=>!/superset|second half/i.test(x)).slice(0,2).join(' \u00B7 ');
     body=`<div class="fc-ex">
-      <div class="fc-badges">${orig.ss&&dl!=='Free session'?`<span class="fc-b cy">SUPERSET ${orig.ss}</span>`:''}${focusIsMust(dl,ei)?'<span class="fc-b rd">MUST</span>':'<span class="fc-b">OPTIONAL</span>'}<span class="fc-b ${role==='TO FAILURE'?'rd':role==='TOP SET'?'gr':''}">${role}</span></div>
+      <div class="fc-badges">${orig.ss&&dl!=='Free session'?`<span class="fc-b cy">SUPERSET ${orig.ss}</span>`:''}${dl==='Free session'?'':focusIsMust(dl,ei)?'<span class="fc-b rd">MUST</span>':'<span class="fc-b">OPTIONAL</span>'}<span class="fc-b ${role==='TO FAILURE'?'rd':role==='TOP SET'?'gr':''}">${role}</span></div>
       <div class="fc-name">${escHtml(name)}</div>
       <div class="fc-setn">SET ${si+1} <span>OF ${Math.max(nonDrop,si+1)}</span></div>
       <div class="fc-ladder">${ex.sets.map((st,i)=>`<div class="fc-lad${i===si?' cur':''}${st.done?' done':''}"><span>S${i+1}</span><b>${focusFmt(dl,ei,{w:st.w,r:st.r})}</b><i>${st.done?'\u2713':i===si?'\u25C0':''}</i></div>`).join('')}</div>
@@ -3726,9 +3913,14 @@ function renderFocus(){
       <div class="fc-target-l">${_focus.target&&(_focus.target.w||_focus.target.r)?'TARGET':'LOG IT'}</div>
       ${eff==='weight'?stepper('w','kg')+stepper('r','reps'):eff==='bodyweight'?((def.addKgOverTop||parseFloat(set.w)>0)?stepper('w','+kg')+stepper('r','reps'):stepper('r','reps')):eff==='seconds'?stepper('w','sec'):stepper('w','each side')}
       ${cue?`<div class="fc-cue">${escHtml(cue)}</div>`:''}
+      ${set.isDrop&&set.dropHint?`<div class="fc-cue" style="color:var(--cyan)">${escHtml(set.dropHint)}</div>`:''}
+      ${role==='TOP SET'||role==='TO FAILURE'||eff==='bodyweight'?`<div class="fc-cue" style="color:var(--amb)">Breathe out on every rep \u00B7 stop when form slips, never grind or hold your breath</div>`:''}
     </div>`}
     <div class="fc-bottom">
       ${needChoice?'':`<button id="fc-done" class="fc-done" onclick="focusDone()">DONE \u2713</button>`}
+      ${_focus.msg?`<div class="fc-sub" style="color:var(--amb)">${escHtml(_focus.msg)}</div>`:''}
+      ${subPanel}
+      <div class="fc-row">${canSub?`<button class="fc-ghost" onclick="focusToggleSub()">${_focus.subOpen?'Close sub':'Sub'}</button>`:''}${set.isDrop?'':`<button class="fc-ghost" onclick="focusAddSet()">+ Set</button><button class="fc-ghost" onclick="focusCutSet()">\u2212 Set</button>`}</div>
       <div class="fc-row"><button class="fc-ghost" onclick="focusSkipExercise()">Skip exercise</button><button class="fc-ghost fc-pain" onclick="focusPain()">\u26A0 Pain</button><button class="fc-ghost" onclick="closeFocus()">List</button></div>
     </div>`;
   }
@@ -3817,6 +4009,7 @@ function renderToday(){
     <div class="cs">${freshLine}</div>
     ${flags.length?flags.map(f=>`<div class="cs" style="margin-top:4px">&#x1F536; ${f}</div>`).join(''):''}
     ${heroHtml}
+    ${blankDaysHtml()}
     ${_staleDraftPending?`<div class="cs" style="margin-top:8px">&#x1F536; ${_staleDraftPending.dl} from ${_staleDraftPending.date} was never saved</div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn btn-grn btn-sm" style="flex:1" onclick="resolveStaleDraftSave()">Save for ${_staleDraftPending.date}</button>
@@ -5888,7 +6081,8 @@ function getStrengthStandard(exerciseName,trackName){
   if(exerciseName==='Pull-ups (unassisted)'){
     const hist=getExHistory(trackName||exerciseName);
     const lastBest=hist.length?hist[hist.length-1].best:null;
-    if(!lastBest||!lastBest.r)return{available:false};
+    /* v5.31: weighted pull-ups (belt rule, ROS-209) - a +kg set is not a max-reps test, so no tier */
+    if(!lastBest||!lastBest.r||parseFloat(lastBest.w)>0)return{available:false};
     const reps=parseInt(lastBest.r);
     const tiers={Novice:7,Intermediate:13,Advanced:21};
     const order=['Novice','Intermediate','Advanced'];
@@ -6000,8 +6194,11 @@ function getRampPrefill(topWeight,numSets,orig,topRepsOverride){
      reps each, all close to failure. The top set sits at index 1 (still the heaviest planned
      set, which is what getTopSetIdx looks for). */
   const out=[{w:String(round(topWeight*0.55)),r:String(dropReps+2)},{w:String(round(topWeight)),r:String(topReps)}];
+  /* v5.31 (ROS-199, Boss's real push day 4 Dec): back-offs used to ask for 2 MORE reps each set on top of
+     a lighter weight, so every back-off asked for more than the set before it. A 5% lighter bar only buys
+     back the reps fatigue takes, so each back-off now asks for the top set's reps. */
   for(let k=1;out.length<numSets;k++){
-    out.push({w:String(round(topWeight*(0.95-0.05*k))),r:String(Math.min(dropReps+2,topReps+2*k))});
+    out.push({w:String(round(topWeight*(0.95-0.05*k))),r:String(topReps)});
   }
   return out;
 }
@@ -6026,7 +6223,15 @@ function getModeratePrefill(targetWeight,numSets,orig,topRepsOverride){
      each at the rep target (range low end unless double progression raised it). The old 65%
      finisher was far from failure. */
   const out=[{w:String(round(targetWeight*0.8)),r:String(highReps)},{w:String(round(targetWeight)),r:String(topR)}];
-  for(let k=1;out.length<numSets;k++)out.push({w:String(round(targetWeight*(1-0.05*k))),r:String(topR)});
+  /* v5.31 (ROS-200): 95% of a light dumbbell rounds back to the same weight (10 -> 10), so the "back-off"
+     was the top set again with more fatigue. Each back-off is now at least one real step lighter than
+     the set before it (1kg under 20kg, 2.5kg above), never below zero. */
+  for(let k=1;out.length<numSets;k++){
+    const prev=parseFloat(out[out.length-1].w)||0;
+    let w=round(targetWeight*(1-0.05*k));
+    if(w>=prev){const step=prev<=20?1:2.5;w=Math.max(0,Math.round((prev-step)*10)/10);}
+    out.push({w:String(w),r:String(topR)});
+  }
   return out;
 }
 /* v5.20, built with Boss after the assist-weight audit: an assist machine inverts "heavier =
@@ -6164,7 +6369,11 @@ function getNextTargetWeight(orig,trackName,w,r,rir){
   const topReps=parseTargetRepRange(orig.r).low;
   const e1=estimate1RM(w,r+rirN);
   if(e1&&e1.value&&topReps>0){
-    const capReps=gotTop?topReps:Math.max(1,topReps-1);
+    let capReps=gotTop?topReps:Math.max(1,topReps-1);
+    /* v5.31 (found in Boss's 4 Dec export): the one-rep tolerance exists to HOLD the weight after a
+       one-rep miss. When the cap brings the weight down anyway, the tolerance only made the new weight
+       one rep too heavy - Machine chest press 100x3 became 90x8 (he got 90x5); sized for 8 it is 85x8. */
+    if(!gotTop&&recW>(e1.value/estimate1RM(1,capReps).value)*1.015+1e-6)capReps=topReps;
     const wCap=e1.value/estimate1RM(1,capReps).value;
     const floorStep=v=>v<20?Math.floor(v):Math.floor(v/2.5)*2.5;
     /* ~half a rep of rounding margin (1.5%): flooring to the plate grid otherwise loses a whole
