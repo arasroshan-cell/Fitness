@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Fitness v5.32</title>
+<title>Fitness v5.33</title>
 <style>
 /* v5.14 "Midnight Aurora" refresh: Boss found the old warm-brown/single-amber theme flat
    (83 uses of one amber tone, 33 of one burnt-orange, against one dark-brown background - real
@@ -343,7 +343,7 @@ body.focus-on .sticky-wrap,body.focus-on .rest-bubble{display:none!important}
 <div class="hdr">
   <div class="hdr-toprow">
     <div class="ht">Fitness</div>
-    <div class="vtag" title="build 2026-12-10">v5.32</div>
+    <div class="vtag" title="build 2026-12-11">v5.33</div>
   </div>
   <div class="hs" id="hsub">Loading...</div>
   <div class="mrow">
@@ -2118,7 +2118,7 @@ function updSet(dl,ei,si,f,v){
        call renderToday() (that would blur the input and reset the cursor on every
        keystroke), so this hint element is updated directly instead. */
     const hintEl=document.getElementById(hintId(dl,ei,si));
-    if(hintEl)hintEl.textContent=getWeightHintText(getTrackName(dl,ei),v);
+    if(hintEl)hintEl.textContent=getWeightHintText(getTrackName(dl,ei),v,WS[dl].ex[ei].sets[si]);
   }
   saveDraft(dl);
 }
@@ -2160,6 +2160,8 @@ function togDone(dl,ei,si){
   if(!WS[dl])return;
   const set=WS[dl].ex[ei].sets[si];
   set.done=!set.done;
+  /* v5.33: un-ticking a set forgets what its coach run changed, so a later re-tick starts from the sets as they are */
+  if(!set.done)delete set.lcSnap;
   if(set.done){
     WS[dl].lastSetAt=Date.now();
     if(!WS[dl].startAt)WS[dl].startAt=Date.now();
@@ -2223,110 +2225,103 @@ function liveCoachAdjust(dl,ei,si){
     const bwKg=orig.assistWeight?currentBodyweight():0;
     if(orig.assistWeight&&!bwKg)return;
     const load=v=>orig.assistWeight?Math.max(1,bwKg-v):v;
-    /* Aggregate the real-vs-planned ratio across every genuine working set completed so far
-       today, not just the one that just got marked done \u2014 two or more sets consistently
-       pointing the same direction is real evidence the plan no longer matches today's actual
-       capacity. Weighted toward recency (each set counts 4x more than the one before it) so
-       a genuine, sudden collapse on the latest set isn't diluted into invisibility by earlier
-       sets that happened to match the plan exactly. */
-    const weighted=[];
-    ex.sets.forEach((s,i)=>{
-      if(i>si||s.isDrop||!s.done||isWarm(i))return;
-      const aw=parseFloat(s.w),ar=parseInt(s.r),pw=parseFloat(s.pw),pr=parseInt(s.pr);
-      if(!aw||!ar||!pw||!pr)return;
-      /* v5.24, Boss's screenshot (Rope pushdown 45x15 at RIR 2 against a planned 45x12): the
-         RIR tap was ignored, so 2 spare reps never counted. Capacity is now reps done PLUS reps
-         in reserve, against a plan that assumes 1 in reserve; a set with no tap is read as the
-         plan's own 1, so untapped sets compare exactly as before. */
+    /* v5.33 (Boss, 11 Dec: "the suggested weights and reps, the statement and the prefilled numbers
+       don't match"). One rule now drives the verdict, the coach line and the next set's numbers:
+       every set is judged against the TARGET IT WAS DONE AGAINST - the coached target (cw/cr) when the
+       coach set one, else the plan (pw/pr). It used to judge against the original plan and blend every
+       set done so far (4x recency weighting), while the screen judged against the on-screen target, so:
+       - hitting a target the coach had raised still moved the next set (115 of 6000 simulated sets);
+       - one short after an earlier beat could make the next set HEAVIER;
+       - an in-band set put every later set back to the plan, throwing away what earlier sets showed.
+       Now each set's evidence is incremental (its target already carries the earlier evidence), so:
+       a set on target changes nothing; a clear beat or miss moves the sets still to come from where
+       they stand; and a move never goes against the evidence (stronger never makes a set easier,
+       weaker never makes one harder). */
+    const tW=s=>parseFloat(s.cw!==undefined?s.cw:s.pw),tR=s=>parseInt(s.cr!==undefined?s.cr:s.pr);
+    /* The coach can run twice on one set (tick, then the RIR tap a second later): every run first puts
+       back exactly what THIS set's earlier run changed, and nothing an earlier set's run did. */
+    if(completed.lcSnap)completed.lcSnap.forEach(sn=>{const s=ex.sets[sn.i];if(!s||s.done)return;['w','r','cw','cr','lc0'].forEach(k=>{if(sn[k]===undefined)delete s[k];else s[k]=sn[k];});});
+    else completed.lcSnap=ex.sets.map((s,i)=>i>si&&!s.done?{i,w:s.w,r:s.r,cw:s.cw,cr:s.cr,lc0:s.lc0}:null).filter(Boolean);
+    const evidence=i=>{
+      const s=ex.sets[i];
+      if(i>si||s.isDrop||!s.done||isWarm(i))return null;
+      const aw=parseFloat(s.w),ar=parseInt(s.r),tw=tW(s),tr=tR(s);
+      if(!aw||!ar||!tw||!tr)return null;
+      /* v5.24: capacity is reps done PLUS reps in reserve, against a target that assumes 1 in reserve;
+         an untapped set reads as the target's own 1. */
       const rir=typeof s.rir==='number'?s.rir:1;
-      const expected=estimate1RM(load(pw),pr+1),actual=estimate1RM(load(aw),ar+rir);
-      if(expected?.value)weighted.push({ratio:actual.value/expected.value,i,cap:actual.value});
-    });
-    /* The coach can now run twice on one set (tick, then the RIR tap a second later), so every
-       way out first puts back what an earlier run changed - a tap that lands the set back on
-       plan must undo the earlier raise, not leave it behind. */
-    const resetCoached=()=>ex.sets.forEach((s,i)=>{if(i>si&&!s.done&&s.lc0){s.w=s.lc0.w;s.r=s.lc0.r;delete s.lc0;}});
-    resetCoached();
-    if(!weighted.length){
-      /* v5.31 (ROS-204, Boss 6 Dec): a first-time exercise (nothing in history, so no plan on any set)
-         got no coaching at all - every later set stayed blank. Now the latest set done sets the rest:
-         same weight, reps from what it showed (reps + RIR) minus the fatigue allowance per set, 1 in
-         reserve (0 on a to-failure set). Only blank sets are filled - anything he typed is left alone,
-         and the next set done re-seeds them (resetCoached above puts the blanks back first). */
-      const noPlan=!ex.sets.some(s=>!s.isDrop&&parseFloat(s.pw)>0);
+      const expected=estimate1RM(load(tw),tr+1),actual=estimate1RM(load(aw),ar+rir);
+      return expected&&expected.value?{ratio:actual.value/expected.value,i,cap:actual.value}:null;
+    };
+    const evs=[];ex.sets.forEach((_,i)=>{const e=evidence(i);if(e)evs.push(e);});
+    const{low,high}=parseTargetRepRange(orig.r);
+    const repsAt=(cap,l)=>{let n=0;for(let r=1;r<=30;r++){const e=estimate1RM(l,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;};
+    const band=i=>1.5/(31+(tR(ex.sets[i])||10));
+    const noPlan=!ex.sets.some(s=>!s.isDrop&&parseFloat(s.pw)>0);
+    if(noPlan){
+      /* v5.31 (ROS-204, Boss 6 Dec): a first-time exercise (nothing in history, so no plan) is coached from
+         the latest set done: same weight, reps from what it showed (reps + RIR) minus the fatigue allowance
+         per set, 1 in reserve (0 on a to-failure set). Only blank sets and sets still holding the coach's own
+         untouched numbers are filled - anything he typed is left alone. v5.33: a set done on its coached
+         target changes nothing, same as everywhere else. */
       const aw=parseFloat(completed.w),ar=parseInt(completed.r);
-      if(!noPlan||!(aw>0)||!(ar>0)||!(load(aw)>0))return;
+      if(!(aw>0)||!(ar>0)||!(load(aw)>0))return;
+      const me=evidence(si);
+      if(me&&Math.abs(me.ratio-1)<band(si))return;
       const e0=estimate1RM(load(aw),ar+(typeof completed.rir==='number'?completed.rir:1));
       if(!e0||!e0.value)return;
-      const rng=parseTargetRepRange(orig.r);
-      const repsAt0=(cap,l)=>{let n=0;for(let r=1;r<=30;r++){const e=estimate1RM(l,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;};
       ex.sets.forEach((s,i)=>{
         if(i<=si||s.done||s.isDrop||s.cut)return;
-        if(String(s.w||'')!==''||String(s.r||'')!=='')return;
-        s.lc0={w:s.w,r:s.r};
+        const coachOwned=s.cw!==undefined&&String(s.w)===String(s.cw)&&String(s.r)===String(s.cr);
+        if(!coachOwned&&(String(s.w||'')!==''||String(s.r||'')!==''))return;
+        if(!s.lc0)s.lc0={w:s.w,r:s.r};
         s.w=String(aw);
-        const reps=repsAt0(e0.value*Math.pow(LIVE_FATIGUE_PER_SET,i-si),load(aw))-(isFailureSet(orig,ex,i)?0:1);
-        s.r=String(Math.min(rng.high+2,Math.max(1,reps)));
+        const reps=repsAt(e0.value*Math.pow(LIVE_FATIGUE_PER_SET,i-si),load(aw))-(isFailureSet(orig,ex,i)?0:1);
+        s.r=String(Math.min(high+2,Math.max(1,reps)));
+        s.cw=s.w;s.cr=s.r;
       });
       return;
     }
-    let sumW=0,sumWR=0;
-    weighted.forEach((w,pos)=>{const wt=Math.pow(4,pos);sumW+=wt;sumWR+=wt*w.ratio;});
-    const raw=sumWR/sumW;
-    /* v5.23: narrowed from 0.90-1.10 once the estimate became Epley-only above 10 reps (stable,
-       ~3% per rep): a strong day's +2 reps on the top set (~6%) used to sit inside the old band,
-       leaving the backoffs with 5-7 reps in reserve. One rep either way (~3%) still changes
-       nothing. Per-exercise live check: 437 -> 456 of 496 sets judged right. */
-    /* v5.24: the band is now 1.5 reps' worth at the latest set's planned reps (Epley's slope there),
-       not a flat +-5%. Once RIR was counted on both sides, a flat 5% swallowed a real 2-rep beat on
-       12-15 rep work (2 reps there is only ~4.5%), so a strong set changed nothing. One rep either
-       way still changes nothing; two reps always does. */
-    const last=weighted[weighted.length-1];
-    const band=1.5/(31+(parseInt(ex.sets[last.i].pr)||10));
-    /* v5.31 (ROS-201, Boss: two sets in a row one short is a miss, not noise): one rep short on two
-       working sets running is real evidence, so it now moves the rest of the session even though each
-       one alone sits inside the band. */
-    const oneRep=i=>0.75/(31+(parseInt(ex.sets[i].pr)||10));
-    const prev=weighted.length>=2?weighted[weighted.length-2]:null;
+    const last=evs.length?evs[evs.length-1]:null;
+    /* the set just done gave no usable evidence (blank, or a warm-up): nothing moves */
+    if(!last||last.i!==si)return;
+    /* v5.24: the band is 1.5 reps' worth at the set's target reps. One rep either way changes nothing;
+       two reps always does. v5.31 (ROS-201, Boss): one short on two working sets in a row is a miss. */
+    const oneRep=i=>0.75/(31+(tR(ex.sets[i])||10));
+    const prev=evs.length>=2?evs[evs.length-2]:null;
     const twoShort=!!prev&&last.ratio<1-oneRep(last.i)&&prev.ratio<1-oneRep(prev.i);
-    if(Math.abs(raw-1)<band&&!twoShort)return;
-    /* v5.22, found by the month simulation: an Amber-day Bench 55x16 against a planned x6 gave
-       a raw ratio of ~1.9, which rescaled the rest of the session to 105kg - including the set
-       Amber had deliberately left blank - and that heavy single then became the next session's
-       baseline. Now: never scale UP on an Amber day (that is the whole point of Amber), one
-       set can move the rest by at most +15%/-20%, and on an Amber day a row with no planned
-       weight (the set Amber deliberately left blank) is never filled in. Sets added with +Set
-       on a normal day still get populated, as designed. */
+    if(Math.abs(last.ratio-1)<band(last.i)&&!twoShort)return;
+    /* v5.22: never scale UP on an Amber day, one set moves the rest by at most +15%/-20%, and on an Amber
+       day a row with no planned weight (the set Amber deliberately left blank) is never filled in. */
     const amberToday=isAmberActiveToday();
-    if(raw>1&&amberToday)return;
-    const ratio=Math.min(1.15,Math.max(0.8,raw));
-    /* v5.24: reps follow too. The weight scaling alone left every remaining set on its planned
-       rep count, so a strong top set got heavier backoffs but the same reps (and a weak one got
-       lighter backoffs with reps still sized for the plan). Each remaining set's reps now come
-       from what the latest working set showed (reps + RIR), minus ~3% per set for fatigue,
-       leaving 1 in reserve, kept within 2 reps of the exercise's own range. */
-    const{low,high}=parseTargetRepRange(orig.r);
-    const anchor=last;
-    const repsAt=(cap,l)=>{let n=0;for(let r=1;r<=30;r++){const e=estimate1RM(l,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;};
+    if(last.ratio>1&&amberToday)return;
+    const ratio=Math.min(1.15,Math.max(0.8,last.ratio));
+    /* harder = more real load, or the same load for more reps (assist machines: less assist is more load) */
+    const harder=(a,b)=>{const la=load(parseFloat(a.w)||0),lb=load(parseFloat(b.w)||0);if(lb>la+1e-6)return 1;if(lb<la-1e-6)return -1;const ra=parseInt(a.r)||0,rb=parseInt(b.r)||0;return rb>ra?1:rb<ra?-1:0;};
     ex.sets.forEach((s,i)=>{
       if(i<=si||s.done||s.cut||(amberToday&&!s.pw))return;
-      const base=parseFloat(s.pw)||parseFloat(s.w)||parseFloat(completed.w);
-      if(!s.lc0)s.lc0={w:s.w,r:s.r};
-      /* Assist: scale the real load (bodyweight - assist) and convert back to an assist number. */
+      const before={w:s.w,r:s.r};
+      const base=parseFloat(s.w)||parseFloat(s.pw)||parseFloat(completed.w);
       let next=orig.assistWeight?bwKg-load(base)*ratio:base*ratio;
-      /* v5.32 (Boss, 10 Dec, incline curl: he added a set, then the to-failure set came up heavier after a
-         strong set 3): a to-failure set never gets HEAVIER mid-exercise. Spare strength shows up as more
-         reps at the same weight - that is what going to failure is for - and a heavier load at peak fatigue
-         is where form goes. It can still get lighter after a miss. Next session's prefill picks up the
-         strong day. Assist machines: heavier means LESS assist. */
+      /* v5.32 (Boss, 10 Dec): a to-failure set never gets HEAVIER mid-exercise - spare strength shows up as
+         reps at the same weight. It can still get lighter after a miss. */
       if(!s.isDrop&&isFailureSet(orig,ex,i)&&(orig.assistWeight?next<base:next>base))next=base;
-      s.w=String(Math.max(0,realisticWeightRound(next)));
-      if(s.isDrop)return;
-      const l=load(parseFloat(s.w));
-      if(!(l>0))return;
-      const cap=anchor.cap*Math.pow(LIVE_FATIGUE_PER_SET,i-anchor.i);
-      const reps=repsAt(cap,l)-(isFailureSet(orig,ex,i)?0:1);
-      s.r=String(Math.min(high+2,Math.max(Math.max(1,low-2),reps)));
+      const nw=String(Math.max(0,realisticWeightRound(next)));
+      let nr=s.r;
+      /* v5.24: reps follow too - from what the set just done showed (reps + RIR), minus the fatigue
+         allowance per set, 1 in reserve (0 on a to-failure set), within 2 reps of the range. */
+      if(!s.isDrop){
+        const l=load(parseFloat(nw));
+        if(l>0){
+          const reps=repsAt(last.cap*Math.pow(LIVE_FATIGUE_PER_SET,i-last.i),l)-(isFailureSet(orig,ex,i)?0:1);
+          nr=String(Math.min(high+2,Math.max(Math.max(1,low-2),reps)));
+        }
+      }
+      const dir=harder(before,{w:nw,r:nr});
+      if(parseFloat(before.w)>0&&((ratio>1&&dir<0)||(ratio<1&&dir>0)))return;/* a blank set (+Set in the list) is simply filled */
+      if(nw===String(before.w)&&nr===String(before.r))return;
+      if(!s.lc0)s.lc0={w:s.w,r:s.r};
+      s.w=nw;s.r=nr;s.cw=nw;s.cr=nr;
     });
     return;
   }
@@ -2342,26 +2337,38 @@ function liveCoachAdjust(dl,ei,si){
   const valueField=orig.inputType==='bodyweight'?'r':'w';
   const curve=getFatigueCurve(orig);
   const curveAt=i=>curve[i]!==undefined?curve[i]:curve[curve.length-1];
-  const resetBw=()=>ex.sets.forEach((s,i)=>{if(i>si&&!s.done&&s.lc0){s.w=s.lc0.w;s.r=s.lc0.r;delete s.lc0;}});
-  resetBw();
+  /* v5.33: same chain as the weight coach - undo only what THIS set's earlier run changed (the RIR tap
+     re-runs it), and judge the set against the target it was done against (the coached one if the coach
+     set it, else the plan). Judging against the original plan moved the next set after a set done exactly
+     on its coached target, and could raise it after a "1 SHORT". */
+  if(completed.lcSnap)completed.lcSnap.forEach(sn=>{const s=ex.sets[sn.i];if(!s||s.done)return;['w','r','cw','cr','lc0'].forEach(k=>{if(sn[k]===undefined)delete s[k];else s[k]=sn[k];});});
+  else completed.lcSnap=ex.sets.map((s,i)=>i>si&&!s.done?{i,w:s.w,r:s.r,cw:s.cw,cr:s.cr,lc0:s.lc0}:null).filter(Boolean);
   const got=parseFloat(completed[valueField]);
   if(!(got>0))return;
-  const extra=orig.inputType==='bodyweight'&&typeof completed.rir==='number'?Math.max(0,completed.rir-1):0;
+  /* the target assumes 1 in reserve, so 0 left is one rep less than it looked (it used to be floored at 0,
+     so "1 SHORT" on screen moved nothing) - same reading as the weight coach and the focus verdict */
+  const extra=orig.inputType==='bodyweight'&&typeof completed.rir==='number'?completed.rir-1:0;
   const amberToday=isAmberActiveToday();
   const hadPlan=ex.sets.some(s=>s.pr);
+  const cf='c'+valueField,pf='p'+valueField;
+  const tgt=s=>parseFloat(s[cf]!==undefined?s[cf]:s[pf]);
+  const pl=tgt(completed),showed=got+extra;
+  /* on target: nothing changes */
+  if(pl>0&&Math.round(showed)===Math.round(pl))return;
   ex.sets.forEach((s,i)=>{
     if(i<=si||s.done||s.isDrop||s.cut||(amberToday&&hadPlan&&!s.pr))return;
     const cur=parseFloat(s[valueField])||0;
-    /* scale each set's own plan by how the latest set did against ITS plan, so a set done exactly as
-       planned changes nothing (rounding through the curve used to "lower" the next set after a hit);
-       without a plan on both, project down the fatigue curve */
-    const pf='p'+valueField,pl=parseFloat(completed[pf]),pi=parseFloat(s[pf]);
-    let projected=Math.max(1,Math.round(pl>0&&pi>0?pi*(got+extra)/pl:(got+extra)*curveAt(i)/curveAt(si)));
+    /* scale each remaining set from where it stands by how the latest set did against its own target;
+       without a target on both, project down the fatigue curve */
+    const pi=cur||parseFloat(s[pf]);
+    let projected=Math.max(1,Math.round(pl>0&&pi>0?pi*showed/pl:showed*curveAt(i)/curveAt(si)));
     if(orig.inputType==='seconds')projected=Math.max(5,Math.round(projected/5)*5);
     if(amberToday&&cur>0&&projected>cur)return;
+    /* a move never goes against the evidence */
+    if(pl>0&&cur>0&&((showed>pl&&projected<cur)||(showed<pl&&projected>cur)))return;
     if(projected===cur)return;
     if(!s.lc0)s.lc0={w:s.w,r:s.r};
-    s[valueField]=String(projected);
+    s[valueField]=String(projected);s[cf]=s[valueField];
   });
 }
 function togOpenDone(dl,ei){if(!WS[dl])return;WS[dl].openDone=Object.assign({},WS[dl].openDone,{[ei]:!(WS[dl].openDone&&WS[dl].openDone[ei])});renderToday();}
@@ -2744,26 +2751,23 @@ function getSuggestion(orig,best,prKey){
   /* v5.20: for an assist machine MORE weight is behind-PR (more help = less effort), the
      opposite of every other exercise — same assist-weight audit as checkPR/bestSetOf above. */
   const behindPR=pr&&(orig.assistWeight?w>parseFloat(pr.w):w<parseFloat(pr.w));
-  if(behindPR)return 'Work back to PR: '+parseFloat(pr.w).toFixed(1)+'kg (was '+w+'kg today)';
-  /* Real bug found via audit: isolation exercises used to get a second, independent "next
-     weight" opinion here \u2014 a flat +1kg off raw rep-range parsing, with no trend bonus, no RIR,
-     no realistic-growth ceiling \u2014 while the number actually typed into the set box (getPrefillSets
-     \u2192 getNextTargetWeight) used the full logic. Same exercise, same data, two disagreeing
-     numbers (confirmed: Lateral raises 10kg\u00d720 @ RIR 3 said "Increase to 11.0kg" here while the
-     session prefilled 12kg). Every weight-type exercise now goes through the one real
-     getNextTargetWeight the prefill itself trusts \u2014 isolation keeps its own smaller bump size
-     and skips the fatigue gate exactly as that function already handles internally, this just
-     stops re-deriving a second, cruder opinion on top of it. */
+  /* Real bug found via audit (v5.x): every weight-type exercise goes through the one getNextTargetWeight the
+     prefill itself trusts, never a second, cruder opinion.
+     v5.33 (Boss, 11 Dec: "the statement and the prefilled numbers don't match"), two more gaps closed:
+     - behind the PR, the text said only "Work back to PR: 117kg" while the next session prefilled 110kg -
+       the PR is now context, and the target that follows is the prefill's own number;
+     - when the coach eased the weight (top set below the range, nothing in reserve) the text still said
+       "hold 60kg" while the prefill was 55kg x8. Every line now names the prefill's top set: its weight
+       (recW) and its reps (nextReps, the range's low end when the weight changes). */
   const{recW,isCompound,nextReps}=getNextTargetWeight(orig,prKey||'',w,r,best.rir);
+  const topR=nextReps||parseTargetRepRange(orig.r).low;
   const prefix=isCompound?'Last top set: ':'Last: ';
-  const upTxt=isCompound?'try '+recW.toFixed(1)+'kg for today\u2019s top set':'try '+recW.toFixed(1)+'kg next time';
-  /* v5.23: when double progression raised the rep target, say so - same number the prefill uses. */
-  const holdTxt=nextReps>parseTargetRepRange(orig.r).low?'hold '+w+'kg, aim for '+nextReps+' reps'
-    :isCompound?'hold '+w+'kg, aim for a clean rep':'hold '+w+'kg, push for a cleaner set';
-  /* v5.20: for an assist machine, real progress means recW < w (less assist recommended next
-     time) \u2014 inverted from every other exercise, same reasoning as the behindPR check above. */
-  const progressed=orig.assistWeight?recW<w:recW>w;
-  return prefix+w+'kg \u00d7 '+r+' \u2014 '+(progressed?upTxt:holdTxt);
+  const dir=orig.assistWeight?(recW<w?1:recW>w?-1:0):(recW>w?1:recW<w?-1:0);
+  const nextTxt=dir>0?'try '+recW.toFixed(1)+'kg next time, aim for '+topR+' reps'
+    :dir<0?'ease to '+recW+'kg next time, aim for '+topR+' reps'
+    :'hold '+w+'kg, aim for '+topR+' reps';
+  if(behindPR)return 'Work back to PR: '+parseFloat(pr.w).toFixed(1)+'kg (was '+w+'kg today) \u00b7 next: '+nextTxt;
+  return prefix+w+'kg \u00d7 '+r+' \u2014 '+nextTxt;
 }
 
 /* ===== PR DETECTION ===== */
@@ -2882,7 +2886,7 @@ function saveSession(dl,seqIdx,explicitDate){
     const exVolume=notPerformed?0:computeExVolume(doneSets,effOrig.inputType)+(doneDrops.length?0.5*computeExVolume(doneDrops,effOrig.inputType):0);
     /* v5.30: skipped today but has history - not "No data yet" */
     const suggestion=notPerformed&&getExHistory(effName).length?'Not done today \u2014 next time picks up from your last session':getSuggestion(effOrig,best,effName);
-    return{name:effName,origName:effOrigName,best,sets:ex.sets.map(({lc0,...st})=>st),chosenType:ex.chosenType,suggestion,isPR,inputType:effOrig.inputType,exVolume,notPerformed};
+    return{name:effName,origName:effOrigName,best,sets:ex.sets.map(({lc0,lcSnap,cw,cr,...st})=>st),chosenType:ex.chosenType,suggestion,isPR,inputType:effOrig.inputType,exVolume,notPerformed};
   });
   const totalVolume=exercises.reduce((v,e)=>v+(e.exVolume||0),0);
   const isFree=seqIdx==='free';
@@ -3194,7 +3198,7 @@ function healthSummaryExport(){
     navigator.share({title:'Health summary '+todayKey(),text}).catch(()=>showTextModal('Health summary',text));
   }else{showTextModal('Health summary',text);}
 }
-const APP_VERSION='v5.32';
+const APP_VERSION='v5.33';
 function checkUpdate(){
   if(!navigator.onLine)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(txt=>{
@@ -3483,16 +3487,26 @@ function focusSetRole(dl,ei,si){
 }
 function focusLineKind(kind,move){
   if(move==='none'){if(kind==='easy'||kind==='beat')return'beat_last';if(kind==='close'||kind==='miss')return kind+'_last';}
-  if((kind==='easy'||kind==='beat')&&move!=='up'&&move!=='none')return kind+'_hold';
-  if(kind==='miss'&&move!=='down')return'miss_hold';
+  /* v5.33: the line only promises what the next set's numbers actually do */
+  if(kind==='easy')return move==='up'?'easy':move==='more'?'easy_hold':'beat_hold';
+  if(kind==='beat')return move==='up'?'beat':'beat_hold';
+  if(kind==='miss')return move==='down'?'miss':'miss_hold';
+  if(kind==='close')return move==='down'?'miss':move==='fewer'?'miss_hold':'close';
   return kind;
 }
 /* the next not-done set of the SAME exercise, to see what the live coach did to it */
 function focusNextSameIdx(ex,si){for(let i=si+1;i<ex.sets.length;i++)if(!ex.sets[i].done)return i;return -1;}
-function focusMove(before,after){
+/* v5.33: what the coach did to the next set, in load terms: up / down (heavier / lighter real load - on an
+   assist machine MORE assist is lighter), more / fewer (same weight, reps moved), same (unchanged). The
+   line used to look at the weight number only, so "Too easy - more reps next set" could sit over a set
+   that had not changed, and an assist machine's "less help" read as the coach lowering it. */
+function focusMove(before,after,assist){
   if(!before||!after)return'none';
   const bw=parseFloat(before.w)||0,aw=parseFloat(after.w)||0;
-  if(aw>bw+1e-6)return'up';if(aw<bw-1e-6)return'down';return'same';
+  if(aw>bw+1e-6)return assist?'down':'up';if(aw<bw-1e-6)return assist?'up':'down';
+  const br=parseInt(before.r),ar=parseInt(after.r);
+  if(br>0&&ar>0&&ar!==br)return ar>br?'more':'fewer';
+  return'same';
 }
 function focusRepsAt(cap,load){let n=0;for(let r=1;r<=40;r++){const e=estimate1RM(load,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;}
 /* Judge the set just done against the target that was on screen. Weight sets compare like for like
@@ -3655,7 +3669,7 @@ function focusDone(){
   set.fj=typeof v.diff==='number'?v.diff:null;
   if(v.fail&&eff!=='seconds'){set.rir=0;}
   saveDraft(dl);
-  const move=ni>=0?focusMove(before,ws.ex[ei].sets[ni]):'none';
+  const move=ni>=0?focusMove(before,ws.ex[ei].sets[ni],!!focusDef(dl,ei).assistWeight):'none';
   _focus.verdict={...v,ei,si,target,actual:{w:set.w,r:set.r},nextIdx:ni,before,move,line:coachLine(focusLineKind(v.kind,move),dl)};
   _focus.phase='verdict';_focus.beeped3=false;_focus.restOver=false;
   _focus.restArmed=!!(_restTimerEndAt&&_restTimerEndAt>Date.now());
@@ -3667,15 +3681,21 @@ function focusRIR(v){
   setRIR(_activeGd.label,vd.ei,vd.si,v);
   /* reps left changes the judgement too: 2+ spare reps on a "hit" is really a beat. The RIR tap also
      re-runs the live coach, so the next set may have moved - the line follows what it did. */
-  const extra=v>=3?2:v>=2?1:0;
+  /* v5.33: the same reading the live coach uses - the target assumes 1 in reserve, so 0 left is one rep
+     short of it, 2 left one over, 3+ two over. RIR 0 used to leave a "HIT" on screen while the coach
+     (correctly) read it as one short and, on the second in a row, lowered the next set. */
+  const extra=v>=3?2:v>=2?1:v===0?-1:0;
   const ex=WS[_activeGd.label].ex[vd.ei];
-  const move=vd.nextIdx>=0?focusMove(vd.before,ex.sets[vd.nextIdx]):'none';
+  const move=vd.nextIdx>=0?focusMove(vd.before,ex.sets[vd.nextIdx],!!focusDef(_activeGd.label,vd.ei).assistWeight):'none';
   let k=vd.kind;
-  if(['hit','beat','close','easy'].includes(vd.kind)&&typeof vd.diff==='number'){
+  if(['hit','beat','close','easy','miss'].includes(vd.kind)&&typeof vd.diff==='number'){
     const d=vd.diff+extra-(vd.rirApplied||0);vd.rirApplied=extra;vd.diff=d;
     k=d>=3?'easy':d>=1?'beat':d===0?'hit':d===-1?'close':'miss';
+    if(k==='close'){for(let i=vd.si-1;i>=0;i--){const p=ex.sets[i];if(!p.done||p.isDrop)continue;if(p.fj===-1)k='miss';break;}}
+    ex.sets[vd.si].fj=d;
   }
   if(k!==vd.kind||move!==vd.move){vd.kind=k;vd.move=move;vd.line=coachLine(focusLineKind(k,move),_activeGd.label);}
+  saveDraft(_activeGd.label);
   vd.rir=v;renderFocus();
 }
 function focusSkipRest(){skipRestTimer();_focus.restArmed=false;focusAdvance(false);}
@@ -3864,7 +3884,8 @@ function renderFocus(){
       /* v5.30: a next set that had no target before ("? reps") and now has one was labelled
          "LOWERED IT \u00B7 was ? reps" (every NaN comparison is false). That is the coach setting it. */
       const refBlank=!!ref&&!String(ref.w||'')&&!String(ref.r||'');
-      const up=(parseFloat(ns.w)||0)>(parseFloat(ref&&ref.w)||0)||((parseFloat(ns.w)||0)===(parseFloat(ref&&ref.w)||0)&&(parseInt(ns.r)||0)>(parseInt(ref&&ref.r)||0));
+      /* v5.33: same load-aware reading as the coach line (on an assist machine less help is RAISED) */
+      const up=['up','more'].includes(focusMove(ref,{w:ns.w,r:ns.r},!!focusDef(dl,nxt.ei).assistWeight));
       nextHtml=`<div class="fc-next"><div class="fc-next-l">NEXT${nxt.ei!==(vd?vd.ei:-1)?' \u2192 '+escHtml(nm):' SET'}</div>
         <div class="fc-next-v">${focusFmt(dl,nxt.ei,{w:ns.w,r:ns.r})}</div>
         ${changed?`<div class="fc-coach">${refBlank?'COACH SET IT FROM THIS SET':`COACH ${up?'\u2191 RAISED':'\u2193 LOWERED'} IT \u00B7 was ${focusFmt(dl,nxt.ei,ref)}`}</div>`:''}</div>`;
@@ -4341,7 +4362,7 @@ function renderToday(){
                 going to be realistic there, fatigue isn't in the formula at all. Still shown on
                 a genuinely free-standing added extra set (isExtra&&!isDrop), where "how close
                 to failure" is still a reasonable question; still shown on the real top set. */''}
-          ${(effType==='weight'&&(si===topSetIdx||(isExtra&&!isDrop)))?`<div id="${hintId(gd.label,ei,si)}" style="font-size:11px;color:var(--cyan);padding:0 0 6px 44px">${getWeightHintText(trackName,set.w)}</div>`:''}
+          ${(effType==='weight'&&(si===topSetIdx||(isExtra&&!isDrop)))?`<div id="${hintId(gd.label,ei,si)}" style="font-size:11px;color:var(--cyan);padding:0 0 6px 44px">${getWeightHintText(trackName,set.w,set)}</div>`:''}
           ${(si===topSetIdx&&set.done&&effType!=='seconds')?`<div style="display:flex;align-items:center;gap:8px;padding:4px 0 10px 44px">
             <span style="font-size:11px;color:var(--mut);font-weight:600">Reps in reserve:</span>
             <div style="display:flex;gap:4px">
@@ -6006,11 +6027,27 @@ function estimateRepRangeAtWeight(weight,e1rm){
    itself), this just stays silent for assist exercises - no estimate is better than a
    confidently backwards one. getNextTargetWeight's own dedicated, correctly-directioned assist
    logic is what actually drives the real prefilled number either way. */
-function getWeightHintText(trackName,weightStr){
+function getWeightHintText(trackName,weightStr,set){
   const w=parseFloat(weightStr);
   if(!w||w<=0||!trackName)return'';
   const def=findExDef(trackName);
   if(def&&def.assistWeight)return'';
+  /* v5.33 (Boss, 11 Dec: the statement and the prefilled numbers don't match): this hint used to estimate
+     all-out reps from the long-run e1RM trend, so on a slower day it said "Est. 11-13 reps" right under a
+     prefilled 8. When the set has a target (the coach's or the plan's), the hint now speaks in the target's
+     own terms: on the target weight it says nothing (the prefilled reps ARE the answer); on another weight
+     it gives the reps that are the same effort as the target (1 in reserve, the coach's own maths). */
+  if(set){
+    const tw=parseFloat(set.cw!==undefined?set.cw:set.pw),tr=parseInt(set.cr!==undefined?set.cr:set.pr);
+    if(tw>0&&tr>0){
+      if(Math.abs(w-tw)<1e-6)return'';
+      const cap=estimate1RM(tw,tr+1);
+      if(cap&&cap.value){
+        let n=0;for(let k=1;k<=30;k++){const e=estimate1RM(w,k);if(e&&e.value<=cap.value+1e-6)n=k;else break;}
+        return n-1<1?'Heavier than today\u2019s target allows \u2014 go back to '+tw+'kg':'Same effort as the target ('+tw+'kg \u00d7 '+tr+'): about '+(n-1)+' reps at '+w+'kg';
+      }
+    }
+  }
   const trend=getE1RMTrend(trackName);
   if(!trend.available||!trend.currentE1RM)return'';
   if(w>=trend.currentE1RM*0.97)return'Near your max — expect 1–3 reps';
