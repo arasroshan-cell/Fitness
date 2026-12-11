@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Fitness v5.31</title>
+<title>Fitness v5.32</title>
 <style>
 /* v5.14 "Midnight Aurora" refresh: Boss found the old warm-brown/single-amber theme flat
    (83 uses of one amber tone, 33 of one burnt-orange, against one dark-brown background - real
@@ -343,7 +343,7 @@ body.focus-on .sticky-wrap,body.focus-on .rest-bubble{display:none!important}
 <div class="hdr">
   <div class="hdr-toprow">
     <div class="ht">Fitness</div>
-    <div class="vtag" title="build 2026-12-10">v5.31</div>
+    <div class="vtag" title="build 2026-12-10">v5.32</div>
   </div>
   <div class="hs" id="hsub">Loading...</div>
   <div class="mrow">
@@ -2313,7 +2313,13 @@ function liveCoachAdjust(dl,ei,si){
       const base=parseFloat(s.pw)||parseFloat(s.w)||parseFloat(completed.w);
       if(!s.lc0)s.lc0={w:s.w,r:s.r};
       /* Assist: scale the real load (bodyweight - assist) and convert back to an assist number. */
-      const next=orig.assistWeight?bwKg-load(base)*ratio:base*ratio;
+      let next=orig.assistWeight?bwKg-load(base)*ratio:base*ratio;
+      /* v5.32 (Boss, 10 Dec, incline curl: he added a set, then the to-failure set came up heavier after a
+         strong set 3): a to-failure set never gets HEAVIER mid-exercise. Spare strength shows up as more
+         reps at the same weight - that is what going to failure is for - and a heavier load at peak fatigue
+         is where form goes. It can still get lighter after a miss. Next session's prefill picks up the
+         strong day. Assist machines: heavier means LESS assist. */
+      if(!s.isDrop&&isFailureSet(orig,ex,i)&&(orig.assistWeight?next<base:next>base))next=base;
       s.w=String(Math.max(0,realisticWeightRound(next)));
       if(s.isDrop)return;
       const l=load(parseFloat(s.w));
@@ -3188,7 +3194,7 @@ function healthSummaryExport(){
     navigator.share({title:'Health summary '+todayKey(),text}).catch(()=>showTextModal('Health summary',text));
   }else{showTextModal('Health summary',text);}
 }
-const APP_VERSION='v5.31';
+const APP_VERSION='v5.32';
 function checkUpdate(){
   if(!navigator.onLine)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(txt=>{
