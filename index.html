@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Fitness v5.33</title>
+<title>Fitness v5.34</title>
 <style>
 /* v5.14 "Midnight Aurora" refresh: Boss found the old warm-brown/single-amber theme flat
    (83 uses of one amber tone, 33 of one burnt-orange, against one dark-brown background - real
@@ -343,7 +343,7 @@ body.focus-on .sticky-wrap,body.focus-on .rest-bubble{display:none!important}
 <div class="hdr">
   <div class="hdr-toprow">
     <div class="ht">Fitness</div>
-    <div class="vtag" title="build 2026-12-11">v5.33</div>
+    <div class="vtag" title="build 2026-12-12">v5.34</div>
   </div>
   <div class="hs" id="hsub">Loading...</div>
   <div class="mrow">
@@ -2353,6 +2353,34 @@ function liveCoachAdjust(dl,ei,si){
   const cf='c'+valueField,pf='p'+valueField;
   const tgt=s=>parseFloat(s[cf]!==undefined?s[cf]:s[pf]);
   const pl=tgt(completed),showed=got+extra;
+  /* v5.34 (Boss, 12 Dec: Pull-ups 8 at bodyweight, then +10 kg x4 judged against 6 and the rest lowered).
+     A bodyweight set done with another belt weight than its target is judged on the REAL load
+     (bodyweight + belt) through e1RM - the same maths the focus screen uses to move the target when the
+     weight changes - and the sets still to come move by that strength ratio, each at its own load. It used
+     to read 4 reps at +10 kg as 4 reps at bodyweight. No bodyweight logged: nothing moves (no guess). */
+  if(orig.inputType==='bodyweight'&&pl>0){
+    const tkg=parseFloat(completed.cw!==undefined?completed.cw:completed.pw)||0,gkg=parseFloat(completed.w)||0;
+    if(Math.abs(gkg-tkg)>1e-6){
+      const bw=currentBodyweight();if(!(bw>0))return;
+      const eT=estimate1RM(bw+tkg,pl);if(!eT||!eT.value)return;
+      const plAt=Math.max(1,focusRepsAt(eT.value,bw+gkg));
+      if(Math.round(showed)===plAt)return;
+      const eG=estimate1RM(bw+gkg,Math.max(1,Math.round(showed)));if(!eG||!eG.value)return;
+      const ratio=eG.value/eT.value;
+      ex.sets.forEach((s,i)=>{
+        if(i<=si||s.done||s.isDrop||s.cut||(amberToday&&hadPlan&&!s.pr))return;
+        const cur=parseFloat(s.r)||0,pi=cur||parseFloat(s.pr);if(!(pi>0))return;
+        const L=bw+(parseFloat(s.w)||0),e=estimate1RM(L,pi);if(!e||!e.value)return;
+        const projected=Math.max(1,focusRepsAt(e.value*ratio,L));
+        if(amberToday&&cur>0&&projected>cur)return;
+        if(cur>0&&((ratio>1&&projected<cur)||(ratio<1&&projected>cur)))return;
+        if(projected===cur)return;
+        if(!s.lc0)s.lc0={w:s.w,r:s.r};
+        s.r=String(projected);s.cr=s.r;
+      });
+      return;
+    }
+  }
   /* on target: nothing changes */
   if(pl>0&&Math.round(showed)===Math.round(pl))return;
   ex.sets.forEach((s,i)=>{
@@ -3198,7 +3226,7 @@ function healthSummaryExport(){
     navigator.share({title:'Health summary '+todayKey(),text}).catch(()=>showTextModal('Health summary',text));
   }else{showTextModal('Health summary',text);}
 }
-const APP_VERSION='v5.33';
+const APP_VERSION='v5.34';
 function checkUpdate(){
   if(!navigator.onLine)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(txt=>{
@@ -3509,6 +3537,47 @@ function focusMove(before,after,assist){
   return'same';
 }
 function focusRepsAt(cap,load){let n=0;for(let r=1;r<=40;r++){const e=estimate1RM(load,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;}
+/* v5.34: the REAL load behind a set's number - the weight itself; bodyweight + belt kg on a bodyweight
+   exercise; bodyweight - assist on an assist machine. null when it cannot be known (no bodyweight logged,
+   blank weight, timed or per-side work). */
+function focusLoad(def,eff,w){
+  const v=parseFloat(w)||0;
+  if(eff==='weight'){
+    if(def&&def.assistWeight){const bw=currentBodyweight();return bw>0?Math.max(1,bw-v):null;}
+    return v>0?v:null;
+  }
+  if(eff==='bodyweight'){const bw=currentBodyweight();return bw>0?bw+v:null;}
+  return null;
+}
+/* v5.34 (Boss, 12 Dec): when the weight on the focus screen changes, the rep target moves with it BEFORE
+   the set is done - same effort as the original target, at the new real load (belt kg on bodyweight
+   work, assist on a machine). The reps box follows too, unless he already typed his own reps. Going
+   back to the original weight gives back the original target exactly. */
+function focusRetarget(){
+  if(!_focus.open||!_activeGd||_focus.ei===null||_focus.si===null)return;
+  const dl=_activeGd.label,ei=_focus.ei,si=_focus.si,set=WS[dl]&&WS[dl].ex[ei]&&WS[dl].ex[ei].sets[si];
+  if(!set||set.done||set.isDrop)return;
+  const eff=getEffType(dl,ei);if(eff!=='weight'&&eff!=='bodyweight')return;
+  const k=ei+':'+si;
+  if(!_focus.t0||_focus.t0.k!==k){if(!_focus.target)return;_focus.t0={k,w:_focus.target.w,r:_focus.target.r};}
+  const t0=_focus.t0,t0r=parseInt(t0.r);if(!(t0r>0))return;
+  const def=focusDef(dl,ei),cur=_focus.target||t0;
+  let nr=t0r,note='';
+  if(Math.abs((parseFloat(set.w)||0)-(parseFloat(t0.w)||0))>1e-6){
+    const lt=focusLoad(def,eff,t0.w),ln=focusLoad(def,eff,set.w);
+    if(!lt||!ln)return;
+    const e=estimate1RM(lt,t0r);if(!e||!e.value)return;
+    const n=focusRepsAt(e.value,ln);nr=Math.max(1,n);
+    const was=focusFmt(dl,ei,{w:t0.w,r:t0r})+(eff==='bodyweight'&&!(parseFloat(t0.w)>0)?' at bodyweight':'');
+    note=n<1?'Heavier than today’s target allows ('+was+') — go lighter':'Target moved with the weight: '+nr+' reps here is the same effort as '+was;
+  }
+  const untouched=String(set.r||'')===''||String(set.r)===String(cur.r);
+  _focus.target={w:set.w,r:String(nr)};_focus.retargetNote=note;
+  if(untouched){set.r=String(nr);saveDraft(dl);const ri=document.getElementById('fc-in-r');if(ri)ri.value=set.r;}
+  const ri=document.getElementById('fc-in-r');if(ri)ri.placeholder=String(nr);
+  const nt=document.getElementById('fc-retarget');if(nt)nt.textContent=note;
+  const lad=document.querySelector&&document.querySelector('.fc-lad.cur b');if(lad)lad.textContent=focusFmt(dl,ei,{w:set.w,r:set.r});
+}
 /* Judge the set just done against the target that was on screen. Weight sets compare like for like
    through e1RM (a heavier weight for fewer reps can still be a beat), as reps at the target weight. */
 function focusJudge(dl,ei,si,target){
@@ -3518,12 +3587,25 @@ function focusJudge(dl,ei,si,target){
   if(role==='WARM-UP'||role==='FEELER')return{kind:'warm'};
   const fail=role==='TO FAILURE';
   let diff=null;
-  if(eff==='weight'){
-    const aw=parseFloat(set.w),ar=parseInt(set.r),tw=parseFloat(target&&target.w),tr=parseInt(target&&target.r);
-    if(aw>0&&ar>0&&tw>0&&tr>0){const e=estimate1RM(aw,ar);diff=e&&e.value?focusRepsAt(e.value,tw)-tr:ar-tr;}
-    else if(ar>0&&tr>0)diff=ar-tr;
-  }else if(eff==='bodyweight'){
-    const ar=parseInt(set.r),tr=parseInt(target&&target.r);if(ar>0&&tr>0)diff=ar-tr;
+  if(eff==='weight'||eff==='bodyweight'){
+    /* v5.34 (Boss, 12 Dec: Pull-ups 8 at bodyweight, then +10 kg on the belt for 4, judged SHORT of 6).
+       Reps only mean something at a load. When the set was done at another load than the target's, the
+       set is converted to reps at the target's load through e1RM on the REAL load (bodyweight + belt;
+       bodyweight - assist on an assist machine), then compared. Bodyweight sets used to compare reps
+       only, so any belt weight was ignored; assist machines ran e1RM on the assist number itself, so
+       more help read as a stronger set. Unknown bodyweight with a load change: no verdict (logged),
+       never a false SHORT. */
+    const ar=parseInt(set.r),tr=parseInt(target&&target.r);
+    if(ar>0&&tr>0){
+      const assist=eff==='weight'&&!!def.assistWeight;
+      const has=v=>eff==='bodyweight'||(assist?String(v===undefined||v===null?'':v).trim()!=='':parseFloat(v)>0);
+      const aw=parseFloat(set.w)||0,tw=parseFloat(target&&target.w)||0;
+      if(!has(set.w)||!has(target&&target.w)||Math.abs(aw-tw)<1e-6)diff=ar-tr;
+      else{
+        const la=focusLoad(def,eff,aw),lt=focusLoad(def,eff,tw);
+        if(la&&lt){const e=estimate1RM(la,ar);diff=e&&e.value?focusRepsAt(e.value,lt)-tr:ar-tr;}
+      }
+    }
   }else if(eff==='seconds'){
     const a=parseFloat(set.w),t=parseFloat(target&&target.w);if(a>0&&t>0)diff=Math.round((a-t)/Math.max(5,t*0.1));
   }else if(eff==='reps_each'){
@@ -3601,7 +3683,7 @@ function focusGoTo(c){
   if(!c){_focus.ei=null;_focus.si=null;_focus.target=null;return;}
   /* the moment the musts are done, stop and ask before the optional work */
   if(!focusIsMust(dl,c.ei)&&!ws.focusOptOk&&focusOrder(dl).some(ei=>focusIsMust(dl,ei))){_focus.phase='mustdone';_focus.ei=c.ei;_focus.si=c.si;_focus.target=null;return;}
-  _focus.ei=c.ei;_focus.si=c.si;_focus.phase='set';_focus.subOpen=false;_focus.msg=null;
+  _focus.ei=c.ei;_focus.si=c.si;_focus.phase='set';_focus.subOpen=false;_focus.msg=null;_focus.t0=null;_focus.retargetNote='';
   const s=ws.ex[c.ei].sets[c.si];
   _focus.target={w:s.w,r:s.r};
 }
@@ -3647,8 +3729,9 @@ function focusStep(field,dir){
   const next=Math.max(0,Math.round((cur+dir*step)*10)/10);
   updSet(dl,ei,si,field,String(next));
   const el=document.getElementById('fc-in-'+field);if(el)el.value=String(next);
+  if(field==='w')focusRetarget();
 }
-function focusInput(field,v){updSet(_activeGd.label,_focus.ei,_focus.si,field,v);}
+function focusInput(field,v){updSet(_activeGd.label,_focus.ei,_focus.si,field,v);if(field==='w')focusRetarget();}
 function focusDone(){
   const dl=_activeGd.label,ei=_focus.ei,si=_focus.si,ws=WS[dl];
   const set=ws.ex[ei].sets[si];
@@ -3716,7 +3799,7 @@ function focusPain(){
   if(confirm('Stop this exercise? Pain is a signal, not a challenge \u2014 there is no shame in stopping.')){ex.painStop=true;focusSkipExercise(false);}/* v5.30: stopped for pain is not unfinished at save */
   else renderFocus();
 }
-function focusChoose(name){chooseExType(_activeGd.label,_focus.ei,name);const s=WS[_activeGd.label].ex[_focus.ei].sets[_focus.si];_focus.target={w:s.w,r:s.r};renderFocus();}
+function focusChoose(name){chooseExType(_activeGd.label,_focus.ei,name);const s=WS[_activeGd.label].ex[_focus.ei].sets[_focus.si];_focus.target={w:s.w,r:s.r};_focus.t0=null;_focus.retargetNote='';renderFocus();}
 function focusKeepGoing(){const ws=WS[_activeGd.label];ws.focusOptOk=true;saveDraft(_activeGd.label);const c=focusNextCursor(_activeGd.label,null);focusGoTo(c);if(!c)_focus.phase='done';renderFocus();}
 /* ---- v5.31 focus-mode controls (Boss 6 Dec, agreed 8 Dec): Sub, +Set / -Set, Drop, Free-session add ---- */
 /* ROS-205: Sub on the set screen until the exercise's first set is done - same list and same fresh prefill
@@ -3939,6 +4022,7 @@ function renderFocus(){
     :`<div class="fc-target">
       <div class="fc-target-l">${_focus.target&&(_focus.target.w||_focus.target.r)?'TARGET':'LOG IT'}</div>
       ${eff==='weight'?stepper('w','kg')+stepper('r','reps'):eff==='bodyweight'?((def.addKgOverTop||parseFloat(set.w)>0)?stepper('w','+kg')+stepper('r','reps'):stepper('r','reps')):eff==='seconds'?stepper('w','sec'):stepper('w','each side')}
+      <div id="fc-retarget" class="fc-cue" style="color:var(--cyan)">${escHtml(_focus.retargetNote||'')}</div>
       ${cue?`<div class="fc-cue">${escHtml(cue)}</div>`:''}
       ${set.isDrop&&set.dropHint?`<div class="fc-cue" style="color:var(--cyan)">${escHtml(set.dropHint)}</div>`:''}
       ${role==='TOP SET'||role==='TO FAILURE'||eff==='bodyweight'?`<div class="fc-cue" style="color:var(--amb)">Breathe out on every rep \u00B7 stop when form slips, never grind or hold your breath</div>`:''}
