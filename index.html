@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Fitness v5.34</title>
+<title>Fitness v5.35</title>
 <style>
 /* v5.14 "Midnight Aurora" refresh: Boss found the old warm-brown/single-amber theme flat
    (83 uses of one amber tone, 33 of one burnt-orange, against one dark-brown background - real
@@ -343,7 +343,7 @@ body.focus-on .sticky-wrap,body.focus-on .rest-bubble{display:none!important}
 <div class="hdr">
   <div class="hdr-toprow">
     <div class="ht">Fitness</div>
-    <div class="vtag" title="build 2026-12-12">v5.34</div>
+    <div class="vtag" title="build 2026-12-15">v5.35</div>
   </div>
   <div class="hs" id="hsub">Loading...</div>
   <div class="mrow">
@@ -2755,12 +2755,13 @@ function getSuggestion(orig,best,prKey){
   if(best&&best.r&&orig.inputType==='bodyweight'){
     const r=parseInt(best.r),bw=parseFloat(best.w)||0;
     const pr=prKey?Data.pr.get(prKey):null;
-    if(pr&&r<parseInt(pr.r||0)&&!(bw>(parseFloat(pr.w)||0)))return 'Work back to PR: '+pr.r+' reps (got '+best.r+' today)';
+    /* v5.35 (ROS-216): behind the PR means a weaker set on the real load (belt kg counted) */
+    if(pr&&bodyweightBeats(pr,best))return 'Work back to PR: '+pr.r+' reps'+(parseFloat(pr.w)>0?' (+'+pr.w+'kg)':'')+' (got '+best.r+(bw>0?' at +'+best.w+'kg':'')+' today)';
     if(orig.r==='Max reps')return 'Beat '+best.r+' reps \u2014 add 1 per week';
-    const up=bodyweightBeltUp(orig,r,best.rir,best.w);
-    if(up)return 'Last: '+r+' reps'+(bw>0?' (+'+best.w+'kg)':'')+' \u2014 top of the range: add '+up.kg+'kg on the belt, aim for '+up.reps+' reps';/* v5.30 */
-    const rirN=(best.rir!==undefined&&best.rir!==null)?Number(best.rir):0;
-    return 'Last: '+r+' reps'+(bw>0?' (+'+best.w+'kg)':'')+' \u2014 '+(rirN>=2?'aim for '+(r+1)+' next time':'match '+r+' with cleaner reps');
+    const nx=bodyweightNext(orig,best),last='Last: '+r+' reps'+(bw>0?' (+'+best.w+'kg)':'')+' \u2014 ';
+    if(nx.why==='up')return last+'top of the range: add '+nx.kg+'kg on the belt, aim for '+nx.reps+' reps';/* v5.30 */
+    if(nx.why==='down')return last+'below the range: '+(nx.kg?'+'+nx.kg+'kg on the belt':'bodyweight')+' for '+nx.reps+' reps is the same strength';
+    return last+(nx.why==='more'?'aim for '+(r+1)+' next time':'match '+r+' with cleaner reps');
   }
   if(!best||!best.w)return orig.noweight?'Log to get targets':'No data yet \u2014 log this session';
   if(orig.inputType==='seconds'){
@@ -2802,11 +2803,26 @@ function getSuggestion(orig,best,prKey){
 /* v5.30: the PR rule on its own, with no side effects, so the focus-mode finish screen counts new
    bests with exactly the rule the save uses (it used its own e1RM rule for weight work only: "5 new
    bests" on the finish screen, then 8 PRs on the seal a second later). */
+/* v5.35 (ROS-216): the strength a bodyweight set shows - e1RM on bodyweight + belt kg. null when the
+   bodyweight is unknown or the set has no reps. */
+function bodyweightStrength(st){
+  const bw=currentBodyweight(),r=parseInt(st&&st.r)||0;
+  if(!(bw>0)||!(r>0))return null;
+  const e=estimate1RM(bw+(parseFloat(st.w)||0),r);
+  return e&&e.value?e.value:null;
+}
+/* v5.35 (ROS-216): a bodyweight PR is a stronger set on the real load (belt kg counted). It used to be
+   more reps OR more kg, so 4 at +10 kg was a PR over 10 at bodyweight although it is the weaker set. */
+function bodyweightBeats(best,cur){
+  const b=bodyweightStrength(best),c=bodyweightStrength(cur);
+  if(b!==null&&c!==null)return b>c+1e-6;
+  return parseInt(best.r||0)>parseInt(cur.r||0)||parseFloat(best.w||0)>parseFloat(cur.w||0);
+}
 function isNewPR(cur,best,inputType,isAssist){
   if(!best)return false;
   if(inputType==='bodyweight'){
     if(!best.r||parseInt(best.r)<=0)return false;
-    return !cur||parseInt(best.r||0)>parseInt(cur.r||0)||parseFloat(best.w||0)>parseFloat(cur.w||0);
+    return !cur||bodyweightBeats(best,cur);
   }
   if(!best.w||parseFloat(best.w)<=0)return false;
   if(inputType==='seconds')return !cur||parseFloat(best.w)>parseFloat(cur.w||0);
@@ -2821,9 +2837,7 @@ function checkPR(origName,best,inputType,date,isAssist){
   const isTimeFirst=inputType==='seconds';
   if(isRepsFirst){
     if(!best.r||parseInt(best.r)<=0)return false;
-    const bw=parseFloat(best.w||0),br=parseInt(best.r||0);
-    const cw=cur?parseFloat(cur.w||0):0,cr=cur?parseInt(cur.r||0):0;
-    if(!cur||br>cr||bw>cw){Data.pr.restore(origName,{w:best.w||'0',r:best.r,date:d});return true;}
+    if(!cur||bodyweightBeats(best,cur)){Data.pr.restore(origName,{w:best.w||'0',r:best.r,date:d});return true;}
     return false;
   }
   if(!best.w||parseFloat(best.w)<=0)return false;
@@ -2865,7 +2879,11 @@ function computeExVolume(doneSets,inputType){
 function bestSetOf(workingSets,inputType,isAssist){
   const singleField=inputType==='seconds'||inputType==='reps_each';
   const repsFirst=inputType==='bodyweight';
-  const metric=st=>repsFirst?parseInt(st.r||0):parseFloat(st.w||0);
+  /* v5.35 (ROS-216, Boss 15 Dec: "total load is correct"): a bodyweight best ranks by the strength the set
+     shows on the REAL load (bodyweight + belt kg, e1RM), so 4 at +10 kg is compared fairly with 8 at
+     bodyweight instead of always losing on reps. No bodyweight known: reps, as before. */
+  const bwOn=repsFirst&&currentBodyweight()>0;
+  const metric=st=>bwOn?(bodyweightStrength(st)||0):repsFirst?parseInt(st.r||0):parseFloat(st.w||0);
   const isBetter=isAssist?(a,b)=>a<b:(a,b)=>a>b;
   return workingSets.reduce((b,st)=>{
     if(st.done!==true)return b;
@@ -3226,7 +3244,7 @@ function healthSummaryExport(){
     navigator.share({title:'Health summary '+todayKey(),text}).catch(()=>showTextModal('Health summary',text));
   }else{showTextModal('Health summary',text);}
 }
-const APP_VERSION='v5.34';
+const APP_VERSION='v5.35';
 function checkUpdate(){
   if(!navigator.onLine)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(txt=>{
@@ -3569,7 +3587,7 @@ function focusRetarget(){
     const e=estimate1RM(lt,t0r);if(!e||!e.value)return;
     const n=focusRepsAt(e.value,ln);nr=Math.max(1,n);
     const was=focusFmt(dl,ei,{w:t0.w,r:t0r})+(eff==='bodyweight'&&!(parseFloat(t0.w)>0)?' at bodyweight':'');
-    note=n<1?'Heavier than today’s target allows ('+was+') — go lighter':'Target moved with the weight: '+nr+' reps here is the same effort as '+was;
+    note=n<1?'Heavier than today\u2019s target allows ('+was+') \u2014 go lighter':'Target moved with the weight: '+nr+' reps here is the same effort as '+was;
   }
   const untouched=String(set.r||'')===''||String(set.r)===String(cur.r);
   _focus.target={w:set.w,r:String(nr)};_focus.retargetNote=note;
@@ -6563,6 +6581,31 @@ function bodyweightBeltUp(orig,r,rir,w){
   if(r+rirN<high)return null;
   return{kg:Math.round(((parseFloat(w)||0)+2.5)*10)/10,reps:low};
 }
+/* The next bodyweight top set from the last best: one more rep after 2+ in reserve; v5.30 belt rule at the
+   top of the range (flagged exercises). v5.35 (ROS-216): now that the best can be a belt set, a best BELOW
+   the range (Pull-ups 4 at +10 kg on a 6-10 plan) is not repeated as 4 reps - the belt comes down 2.5 kg
+   at a time until the same strength gives the bottom of the range (4 at +10 kg -> 6 at +2.5 kg). Used by
+   the prefill AND the suggestion text, so they always say the same thing. */
+function bodyweightNext(orig,best){
+  const r=parseInt(best&&best.r);
+  if(!r)return null;
+  const rirN=(best.rir!==undefined&&best.rir!==null&&best.rir!=='')?Number(best.rir):0;
+  const w=parseFloat(best.w)||0;
+  const up=bodyweightBeltUp(orig,r,best.rir,best.w);
+  if(up)return{kg:String(up.kg),reps:up.reps,why:'up'};
+  const{low,high}=parseTargetRepRange(orig.r);
+  const bw=currentBodyweight();
+  if(w>0&&low&&r+rirN<low&&bw>0){
+    const e=estimate1RM(bw+w,r+rirN);
+    if(e&&e.value){
+      for(let kg=Math.floor((w-2.5)/2.5+1e-9)*2.5;kg>=0;kg-=2.5){
+        const n=focusRepsAt(e.value,bw+kg);
+        if(n>=low||kg<=0)return{kg:kg>0?String(kg):'',reps:Math.max(1,Math.min(high||n,n)),why:'down'};
+      }
+    }
+  }
+  return{kg:w>0?String(best.w):'',reps:rirN>=2?r+1:r,why:rirN>=2?'more':'match'};
+}
 function getPrefillSets(orig,trackName,numSets){
   const hist=getExHistory(trackName);
   /* v5.22: an Amber session's numbers are deliberately ~20% light. Using them as the baseline
@@ -6583,17 +6626,10 @@ function getPrefillSets(orig,trackName,numSets){
        lastBest.w - Dips got no prefill at all for a whole simulated month. Reps are what
        matter here; any added kg is carried forward as-is. One more rep is asked for once the
        last top set had 2+ reps in reserve, the same RIR evidence weight exercises now use. */
-    const r=parseInt(lastBest.r);
-    if(!r)return null;
-    const rirN=(lastBest.rir!==undefined&&lastBest.rir!==null)?Number(lastBest.rir):0;
-    let nextR=rirN>=2?r+1:r;
+    const nx=bodyweightNext(orig,lastBest);
+    if(!nx)return null;
     const curve=getFatigueCurve(orig);
-    let addedKg=parseFloat(lastBest.w)>0?String(lastBest.w):'';
-    /* v5.30 (Boss: has a dip belt): Dips only ever added reps (14 prescribed on an 8-12 plan). Once the
-       top of the range is reached (reps + logged RIR, same test as weighted lifts), add 2.5kg on the belt
-       and restart at the bottom of the range. Flagged exercises only - not every bodyweight move. */
-    const bwUp=bodyweightBeltUp(orig,r,lastBest.rir,lastBest.w);
-    if(bwUp){addedKg=String(bwUp.kg);nextR=bwUp.reps;}
+    const addedKg=nx.kg,nextR=nx.reps;
     const targetR=amber?Math.max(1,Math.round(nextR*0.8)):nextR;
     return Array.from({length:effSets},(_,i)=>{
       const pct=curve[i]!==undefined?curve[i]:curve[curve.length-1];
