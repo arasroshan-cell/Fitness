@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Fitness v5.35</title>
+<title>Fitness v5.36</title>
 <style>
 /* v5.14 "Midnight Aurora" refresh: Boss found the old warm-brown/single-amber theme flat
    (83 uses of one amber tone, 33 of one burnt-orange, against one dark-brown background - real
@@ -343,7 +343,7 @@ body.focus-on .sticky-wrap,body.focus-on .rest-bubble{display:none!important}
 <div class="hdr">
   <div class="hdr-toprow">
     <div class="ht">Fitness</div>
-    <div class="vtag" title="build 2026-12-15">v5.35</div>
+    <div class="vtag" title="build 2026-12-29">v5.36</div>
   </div>
   <div class="hs" id="hsub">Loading...</div>
   <div class="mrow">
@@ -539,20 +539,28 @@ const SUBS={
    Applied whenever the active exercise name matches a key here, regardless of which
    original slot it is substituting for. */
 const SUB_TYPE_OVERRIDE={
-  'Bear hold':{inputType:'seconds',wlabel:'Seconds held',compound:false},
+  /* v5.36 (Boss, 29 Dec: focus mode + subs "filled with bugs"): these inherited the wrong range, cue or
+     equipment from the exercise they stand in for - Pallof press asked for 60 reps (Plank's 30-60 SECONDS),
+     Wall sit had Leg press's 10-15 reps as its hold time, Lying leg curl said "Seated preferred". */
+  'Bear hold':{inputType:'seconds',wlabel:'Seconds held',compound:false,r:'30\u201360s',nt:'Knees just off the floor, back flat \u2014 breathe normally, never hold your breath'},
+  'Lying leg curl (if ok)':{nt:'Full range, controlled \u2014 stop if lying on your front is uncomfortable'},
+  'Machine tricep extension':{nt:'Elbows still, full lockout, slow return'},
+  'Rope pushdown':{nt:'Rope attachment \u2014 elbows pinned, spread the ends at the bottom'},
+  'Seated calf raise':{wlabel:'Weight loaded on the machine',nt:'Full stretch at the bottom, pause at the top'},
+  'Single-leg calf raise':{wlabel:'Added weight (dumbbell or machine)',nt:'One leg at a time \u2014 full stretch at the bottom, pause at the top'},
   'Lat pulldown':{inputType:'weight',wlabel:'Stack weight'},
   'Assisted pull-ups (machine)':{inputType:'weight',wlabel:'Assist stack weight (lighter assist = harder)',r:'8\u201312',compound:false,assistWeight:true},
   'Pull-ups':{inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',noweight:true},
   'Step-ups (bodyweight)':{inputType:'bodyweight',wlabel:'Bodyweight (add kg if weighted)',noweight:true},
-  'Wall sit (hold 60s)':{inputType:'seconds',wlabel:'Seconds held',noweight:true},
-  'Pallof press':{inputType:'weight',wlabel:'Stack weight'},
+  'Wall sit (hold 60s)':{inputType:'seconds',wlabel:'Seconds held',noweight:true,r:'60s',nt:'Back flat on the wall \u2014 breathe steadily, never hold your breath'},
+  'Pallof press':{inputType:'weight',wlabel:'Stack weight',r:'10\u201315',nt:'Side-on to the cable, press straight out, do not let it turn you \u2014 exhale as you press'},
   'Pendulum/hack squat machine (light weight only \u2014 stop on any pain)':{nt:'Light weight only \u2014 stop immediately on any pain, cleared for this specifically, not a blanket safe claim'},
   'Decline press (Smith machine)':{inputType:'weight',compound:true,nt:'Decline angle for lower chest \u2014 exhale on press, never hold breath'},
   'Decline machine press':{inputType:'weight',compound:true,nt:'Decline angle for lower chest \u2014 exhale on press, never hold breath'},
   'Reverse cable fly':{nt:'Never skip \u2014 shoulder health'},
   'Reverse EZ bar curl':{primaryMuscles:['Forearms'],secondaryMuscles:['Brachialis'],nt:'Pronated grip \u2014 lighter than your normal curl weight, this hits differently'},
   'Rear delt machine fly':{nt:'Never skip \u2014 shoulder health'},
-  'Band pull-apart':{nt:'Never skip \u2014 shoulder health'},
+  'Band pull-apart':{wlabel:'Band tension (kg on the band)',nt:'Never skip \u2014 shoulder health'},
   '45\u00b0 back extension':{inputType:'bodyweight',wlabel:'Bodyweight (add plate to chest if weighted)',noweight:true,nt:'Slow and controlled \u2014 don\u2019t overarch at the top, exhale as you rise'},
   /* v5.13: dropped the inputType:'bodyweight'/wlabel/noweight override that used to make this
      diverge from "Bird-dog" (hyphenated) - now inherits Dead bug's own reps_each/Core
@@ -667,7 +675,7 @@ function inferSubWlabel(name){
     const sw=(lsG('bar_weights')||{}).smith;
     return sw?'Total kg incl. bar (Smith bar confirmed: '+sw+'kg)':'Total kg incl. bar (Smith bar weight varies by machine \u2014 check yours)';
   }
-  if(/ez bar|ez curl/.test(n))return 'Total kg incl. bar (10kg EZ bar, confirmed)';
+  if(/ez[ -]bar|ez curl/.test(n))return 'Total kg incl. bar (10kg EZ bar, confirmed)';
   if(/cable|machine|stack|pulldown|pec deck|dip/.test(n))return 'Stack weight';
   if(/single arm|one arm|one hand/.test(n))return 'Dumbbell weight (one hand)';
   if(/db |dumbbell/.test(n))return 'Per dumbbell (each hand)';
@@ -2018,6 +2026,29 @@ function getTrackName(dl,ei){
    inputType (accounting for choice/substitution, same resolution as renderToday's own
    inline effType) to phrase itself correctly - "aim 10-12 reps" is wrong for a Plank
    (seconds) or Dead bug (reps_each) drop set. */
+/* v5.36: the definition of the exercise actually in the slot when it is a sub, null when it is the plan's
+   own. getEffType, the list card and saveSession used to look only at SUB_TYPE_OVERRIDE, so a sub that is
+   an exercise in its own right (Plank -> Dead bug) kept the ORIGINAL's unit: Dead bug was timed in seconds
+   and saved that way. A free-typed name has no definition and still falls back to the original. */
+function subDefOf(ex){return ex&&ex.name!==ex.origName?findExDef(ex.name):null;}
+/* v5.36: what can stand in for an exercise. SUBS is keyed by plan exercise only, so 83 of the 116 exercises
+   in the Free-session list - including most of what Boss actually uses (Machine chest press, Rope pushdown,
+   Machine row) - had no Sub button at all. A sub's own alternatives are its original and that original's
+   other subs; an exercise in nobody's list gets the ones that train the same main muscle. Squat-pattern
+   machines are only ever offered where SUBS names them, never by this fallback. */
+function subOptionsFor(name){
+  if(SUBS[name])return SUBS[name].slice();
+  const out=[];const add=n=>{if(n!==name&&!out.includes(n)&&!/squat/i.test(n)&&findExDef(n)&&findExDef(n).inputType!=='choice')out.push(n);};
+  for(const k in SUBS)if(SUBS[k].includes(name)){add(k);SUBS[k].forEach(add);}
+  if(!out.length){
+    const m=((findExDef(name)||{}).primaryMuscles||[])[0];
+    if(m)getFreeSessionExerciseList().filter(e=>(e.primaryMuscles||[])[0]===m).forEach(e=>add(e.n));
+    out.splice(8);
+  }
+  return out;
+}
+/* names already being done in this session - never offered twice */
+function namesInSession(dl,exceptEi){return((WS[dl]&&WS[dl].ex)||[]).filter((_,i)=>i!==exceptEi).map(e=>e.chosenType||e.name);}
 function getEffType(dl,ei){
   const ex=WS[dl]&&WS[dl].ex[ei];
   if(!ex)return'weight';
@@ -2026,7 +2057,7 @@ function getEffType(dl,ei){
   if(!orig)return'weight';
   const chosenOpt=resolveChosenOpt(orig,ex);
   if(chosenOpt)return chosenOpt.inputType;
-  const subOverride=(ex.name!==ex.origName)?SUB_TYPE_OVERRIDE[ex.name]:null;
+  const subOverride=subDefOf(ex);
   return subOverride?.inputType||orig.inputType||'weight';
 }
 function dropHintText(effType){
@@ -2099,8 +2130,11 @@ function initWS(dl,def){
   /* Reconcile a possibly-stale draft (e.g. loaded from before a source-code update) against
      the current exercise array, matching by origName so in-progress sets are preserved for
      exercises that still exist, instead of crashing on index misalignment for new ones. */
-  const old=WS[dl].ex||[];
-  WS[dl].ex=def.ex.map(e=>old.find(o=>o&&o.origName===e.n)||(()=>{
+  /* v5.36: each saved row is used once. Matching by name alone gave two rows with the same origName (Bench
+     press subbed, then Bench press added again) the SAME object: ticking a set on one ticked both. */
+  const old=WS[dl].ex||[],used=new Set();
+  const take=e=>{const o=old.find(o=>o&&o.origName===e.n&&!used.has(o));if(o)used.add(o);return o;};
+  WS[dl].ex=def.ex.map(e=>take(e)||(()=>{
     const prefill=getPrefillSets((pSubs[e.n]&&findExDef(pSubs[e.n]))||e,pSubs[e.n]||e.n,e.s);
     return{
       name:pSubs[e.n]||e.n,origName:e.n,chosenType:null,
@@ -2257,7 +2291,9 @@ function liveCoachAdjust(dl,ei,si){
     const{low,high}=parseTargetRepRange(orig.r);
     const repsAt=(cap,l)=>{let n=0;for(let r=1;r<=30;r++){const e=estimate1RM(l,r);if(e&&e.value<=cap+1e-6)n=r;else break;}return n;};
     const band=i=>1.5/(31+(tR(ex.sets[i])||10));
-    const noPlan=!ex.sets.some(s=>!s.isDrop&&parseFloat(s.pw)>0);
+    /* harder = more real load, or the same load for more reps (assist machines: less assist is more load) */
+    const harder=(a,b)=>{const la=load(parseFloat(a.w)||0),lb=load(parseFloat(b.w)||0);if(lb>la+1e-6)return 1;if(lb<la-1e-6)return -1;const ra=parseInt(a.r)||0,rb=parseInt(b.r)||0;return rb>ra?1:rb<ra?-1:0;};
+    const noPlan=!ex.sets.some(s=>!s.isDrop&&!s.added&&parseFloat(s.pw)>0);
     if(noPlan){
       /* v5.31 (ROS-204, Boss 6 Dec): a first-time exercise (nothing in history, so no plan) is coached from
          the latest set done: same weight, reps from what it showed (reps + RIR) minus the fatigue allowance
@@ -2274,10 +2310,19 @@ function liveCoachAdjust(dl,ei,si){
         if(i<=si||s.done||s.isDrop||s.cut)return;
         const coachOwned=s.cw!==undefined&&String(s.w)===String(s.cw)&&String(s.r)===String(s.cr);
         if(!coachOwned&&(String(s.w||'')!==''||String(s.r||'')!==''))return;
+        /* v5.36: same weight while the reps stay within 2 of the range (the planned coach's own floor); below that
+           (25x10 used to become x7, x5, x3) the weight comes down a real step at a time instead */
+        const cap=e0.value*Math.pow(LIVE_FATIGUE_PER_SET,i-si),keep=isFailureSet(orig,ex,i)?0:1;
+        let w=aw,reps=repsAt(cap,load(w))-keep;
+        for(let g=0;g<40&&reps<Math.max(1,low-2);g++){
+          const st=w<=20?1:2.5,n=orig.assistWeight?w+st:w-st;
+          if(orig.assistWeight?n>=bwKg:n<=0)break;
+          w=Math.round(n*10)/10;reps=repsAt(cap,load(w))-keep;
+        }
+        const nx={w:String(w),r:String(Math.min(high+2,Math.max(1,reps)))},dir=coachOwned?harder(s,nx):0;
+        if(me&&((me.ratio>1&&dir<0)||(me.ratio<1&&dir>0)))return;/* a move never goes against the evidence, same as the planned branch */
         if(!s.lc0)s.lc0={w:s.w,r:s.r};
-        s.w=String(aw);
-        const reps=repsAt(e0.value*Math.pow(LIVE_FATIGUE_PER_SET,i-si),load(aw))-(isFailureSet(orig,ex,i)?0:1);
-        s.r=String(Math.min(high+2,Math.max(1,reps)));
+        s.w=nx.w;s.r=nx.r;
         s.cw=s.w;s.cr=s.r;
       });
       return;
@@ -2296,8 +2341,6 @@ function liveCoachAdjust(dl,ei,si){
     const amberToday=isAmberActiveToday();
     if(last.ratio>1&&amberToday)return;
     const ratio=Math.min(1.15,Math.max(0.8,last.ratio));
-    /* harder = more real load, or the same load for more reps (assist machines: less assist is more load) */
-    const harder=(a,b)=>{const la=load(parseFloat(a.w)||0),lb=load(parseFloat(b.w)||0);if(lb>la+1e-6)return 1;if(lb<la-1e-6)return -1;const ra=parseInt(a.r)||0,rb=parseInt(b.r)||0;return rb>ra?1:rb<ra?-1:0;};
     ex.sets.forEach((s,i)=>{
       if(i<=si||s.done||s.cut||(amberToday&&!s.pw))return;
       const before={w:s.w,r:s.r};
@@ -2448,6 +2491,8 @@ function addDropSet(dl,ei){
 function chooseExType(dl,ei,choice){
   if(!WS[dl])return;
   WS[dl].ex[ei].chosenType=choice;
+  /* v5.36: the pick gets its own history as targets - Plank came in as "? s" with 70 s on record */
+  if(!WS[dl].ex[ei].sets.some(s=>s.done||s.w||s.r))resetExerciseSets(dl,ei,choice);
   saveDraft(dl);renderToday();
 }
 function togSub(dl,ei){if(!WS[dl])return;WS[dl].subOpen=WS[dl].subOpen===ei?null:ei;renderToday();}
@@ -2489,9 +2534,13 @@ function resetExerciseSets(dl,ei,trackName){
 function pickSub(dl,ei,name){
   if(!WS[dl])return;
   WS[dl].ex[ei].name=name;WS[dl].subOpen=null;
-  const subs=lsG('persisted_subs')||{};
-  subs[WS[dl].ex[ei].origName]=name;
-  lsS('persisted_subs',subs);
+  /* v5.36: a sub on a planned day is remembered for that plan slot. A Free session has no plan, so its subs
+     stay in that session - they used to rewrite Push/Pull/Legs, and the plan's subs hijacked Free picks. */
+  if(dl!=='Free session'){
+    const subs=lsG('persisted_subs')||{};
+    subs[WS[dl].ex[ei].origName]=name;
+    lsS('persisted_subs',subs);
+  }
   resetExerciseSets(dl,ei,name);
   saveDraft(dl);renderToday();
 }
@@ -2499,8 +2548,7 @@ function resetSub(dl,ei){
   if(!WS[dl])return;
   const orig=WS[dl].ex[ei].origName;
   WS[dl].ex[ei].name=orig;WS[dl].subOpen=null;
-  const subs=lsG('persisted_subs')||{};
-  delete subs[orig];lsS('persisted_subs',subs);
+  if(dl!=='Free session'){const subs=lsG('persisted_subs')||{};delete subs[orig];lsS('persisted_subs',subs);}
   resetExerciseSets(dl,ei,orig);
   saveDraft(dl);renderToday();
 }
@@ -2917,21 +2965,25 @@ function saveSession(dl,seqIdx,explicitDate){
     const orig=gd.ex[ei]||gd.ex[0];
     const isChoiceEx=orig.inputType==='choice';
     const chosenOpt=isChoiceEx&&ex.chosenType?orig.choiceOptions?.find(o=>o.name===ex.chosenType):null;
-    const subOverride=(!chosenOpt&&ex.name!==ex.origName)?SUB_TYPE_OVERRIDE[ex.name]:null;
+    const subOverride=chosenOpt?null:subDefOf(ex);
     const effOrig=chosenOpt?{...orig,...chosenOpt,noweight:true}:(subOverride?{...orig,...subOverride}:orig);
     const effName=chosenOpt?ex.chosenType:ex.name;
     const effOrigName=chosenOpt?ex.chosenType:ex.origName;
     const workingSets=ex.sets.filter(st=>!st.isDrop);
     const doneSets=workingSets.filter(st=>st.done===true);
     const notPerformed=doneSets.length===0;
-    const best=bestSetOf(workingSets,effOrig.inputType,!!effOrig.assistWeight);
+    /* v5.36: stopped (or swapped) after the warm-up only - a warm-up is not this exercise's strength. It used
+       to be saved as today's best, so the next session's targets were built on the 55% warm-up weight. */
+    const topI=effOrig.inputType==='weight'?getTopSetIdx(ex,'weight'):-1;
+    const warmOnly=!notPerformed&&topI>0&&ex.sets.every((st,i)=>!st.done||i<topI);
+    const best=warmOnly?null:bestSetOf(workingSets,effOrig.inputType,!!effOrig.assistWeight);
     const isPR=checkPR(effName,best,effOrig.inputType,saveDate,!!effOrig.assistWeight);
     if(isPR)newPRs.push(effName);
     /* v5.31 (ROS-208): a done drop set adds half its volume (freshness and the session total read this) */
     const doneDrops=ex.sets.filter(st=>st.isDrop&&st.done===true);
     const exVolume=notPerformed?0:computeExVolume(doneSets,effOrig.inputType)+(doneDrops.length?0.5*computeExVolume(doneDrops,effOrig.inputType):0);
     /* v5.30: skipped today but has history - not "No data yet" */
-    const suggestion=notPerformed&&getExHistory(effName).length?'Not done today \u2014 next time picks up from your last session':getSuggestion(effOrig,best,effName);
+    const suggestion=warmOnly?'Warm-up only today \u2014 next time picks up from your last session':notPerformed&&getExHistory(effName).length?'Not done today \u2014 next time picks up from your last session':getSuggestion(effOrig,best,effName);
     return{name:effName,origName:effOrigName,best,sets:ex.sets.map(({lc0,lcSnap,cw,cr,...st})=>st),chosenType:ex.chosenType,suggestion,isPR,inputType:effOrig.inputType,exVolume,notPerformed};
   });
   const totalVolume=exercises.reduce((v,e)=>v+(e.exVolume||0),0);
@@ -3244,7 +3296,7 @@ function healthSummaryExport(){
     navigator.share({title:'Health summary '+todayKey(),text}).catch(()=>showTextModal('Health summary',text));
   }else{showTextModal('Health summary',text);}
 }
-const APP_VERSION='v5.35';
+const APP_VERSION='v5.36';
 function checkUpdate(){
   if(!navigator.onLine)return;
   fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(txt=>{
@@ -3576,6 +3628,7 @@ function focusRetarget(){
   const dl=_activeGd.label,ei=_focus.ei,si=_focus.si,set=WS[dl]&&WS[dl].ex[ei]&&WS[dl].ex[ei].sets[si];
   if(!set||set.done||set.isDrop)return;
   const eff=getEffType(dl,ei);if(eff!=='weight'&&eff!=='bodyweight')return;
+  if(['WARM-UP','FEELER'].includes(focusSetRole(dl,ei,si)))return;/* v5.36: a warm-up is not a target to match - 20 kg less assist asked for "2 reps" */
   const k=ei+':'+si;
   if(!_focus.t0||_focus.t0.k!==k){if(!_focus.target)return;_focus.t0={k,w:_focus.target.w,r:_focus.target.r};}
   const t0=_focus.t0,t0r=parseInt(t0.r);if(!(t0r>0))return;
@@ -3594,7 +3647,11 @@ function focusRetarget(){
   if(untouched){set.r=String(nr);saveDraft(dl);const ri=document.getElementById('fc-in-r');if(ri)ri.value=set.r;}
   const ri=document.getElementById('fc-in-r');if(ri)ri.placeholder=String(nr);
   const nt=document.getElementById('fc-retarget');if(nt)nt.textContent=note;
-  const lad=document.querySelector&&document.querySelector('.fc-lad.cur b');if(lad)lad.textContent=focusFmt(dl,ei,{w:set.w,r:set.r});
+}
+/* v5.36: the current box in the set strip follows every change, not only weight ones */
+function focusSyncLadder(){
+  const dl=_activeGd&&_activeGd.label,set=dl&&WS[dl]&&WS[dl].ex[_focus.ei]&&WS[dl].ex[_focus.ei].sets[_focus.si];if(!set)return;
+  const lad=document.querySelector&&document.querySelector('.fc-lad.cur b');if(lad)lad.textContent=focusFmt(dl,_focus.ei,{w:set.w,r:set.r});
 }
 /* Judge the set just done against the target that was on screen. Weight sets compare like for like
    through e1RM (a heavier weight for fewer reps can still be a beat), as reps at the target weight. */
@@ -3667,8 +3724,8 @@ function openFocus(){
   if(!dl)return;
   initWS(dl,_activeGd);
   const ws=WS[dl];
-  if(!ws.ex.length){alert('Add an exercise to the free session first.');return;}
-  _focus.open=true;
+  if(!ws.ex.length&&dl!=='Free session')return;
+  _focus.open=true;_focus.freeAdd=!ws.ex.length;/* v5.36: an empty Free session opens on the exercise picker */
   const c=focusNextCursor(dl,ws.focusLast!==undefined?ws.focusLast:null);
   focusGoTo(c);
   if(!c)_focus.phase='done';
@@ -3748,8 +3805,22 @@ function focusStep(field,dir){
   updSet(dl,ei,si,field,String(next));
   const el=document.getElementById('fc-in-'+field);if(el)el.value=String(next);
   if(field==='w')focusRetarget();
+  focusSyncLadder();
 }
-function focusInput(field,v){updSet(_activeGd.label,_focus.ei,_focus.si,field,v);if(field==='w')focusRetarget();}
+function focusInput(field,v){updSet(_activeGd.label,_focus.ei,_focus.si,field,v);if(field==='w')focusRetarget();focusSyncLadder();}
+/* v5.36: DONE on an empty set only shook the button. Say what is missing. */
+function focusNeedMsg(eff,set){
+  const t=eff==='weight'?(!(parseFloat(set.w)>0)?'Enter the weight you used first.':'Enter the reps you did first.')
+    :eff==='bodyweight'?'Enter the reps you did first.':eff==='seconds'?'Enter the seconds you held first.':'Enter the reps you did each side first.';
+  const m=document.getElementById('fc-need');if(m)m.textContent=t;
+}
+/* v5.36: a first-time exercise has no target, but it does have a rep range - show it */
+function focusFirstTimeText(dl,ei){
+  const eff=getEffType(dl,ei),d=focusDef(dl,ei),r=d.r&&d.r!=='\u2014'?formatRepTarget(d.r,eff):'';
+  if(eff==='weight')return'First time \u2014 pick a weight you can lift for '+(r||'the range')+' with good form';
+  if(eff==='seconds')return'First time \u2014 hold with good form'+(r?', aim for '+r:'');
+  return'First time \u2014 stop when form slips'+(r?', aim for '+r:'');
+}
 function focusDone(){
   const dl=_activeGd.label,ei=_focus.ei,si=_focus.si,ws=WS[dl];
   const set=ws.ex[ei].sets[si];
@@ -3759,7 +3830,7 @@ function focusDone(){
   if(!set.w&&_focus.target&&_focus.target.w)set.w=_focus.target.w;
   if(!set.r&&_focus.target&&_focus.target.r&&eff!=='seconds'&&eff!=='reps_each')set.r=_focus.target.r;
   const needs=eff==='weight'?(parseFloat(set.w)>0&&parseInt(set.r)>0):eff==='bodyweight'?parseInt(set.r)>0:parseFloat(set.w)>0;
-  if(!needs){focusBuzz(120);const b=document.getElementById('fc-done');if(b){b.classList.remove('fc-shake');void b.offsetWidth;b.classList.add('fc-shake');}return;}
+  if(!needs){focusBuzz(120);focusNeedMsg(eff,set);const b=document.getElementById('fc-done');if(b){b.classList.remove('fc-shake');void b.offsetWidth;b.classList.add('fc-shake');}return;}
   focusBeep(440,40);
   const target=_focus.target;
   const ni=focusNextSameIdx(ws.ex[ei],si);
@@ -3787,6 +3858,8 @@ function focusRIR(v){
      (correctly) read it as one short and, on the second in a row, lowered the next set. */
   const extra=v>=3?2:v>=2?1:v===0?-1:0;
   const ex=WS[_activeGd.label].ex[vd.ei];
+  if(vd.kind==='logged'){/* v5.36: first-time set - the tap only tells the coach how hard it was */
+    const L=ex.sets[vd.si];vd.rir=v;if(L)L.rir=v;saveDraft(_activeGd.label);renderFocus();return;}
   const move=vd.nextIdx>=0?focusMove(vd.before,ex.sets[vd.nextIdx],!!focusDef(_activeGd.label,vd.ei).assistWeight):'none';
   let k=vd.kind;
   if(['hit','beat','close','easy','miss'].includes(vd.kind)&&typeof vd.diff==='number'){
@@ -3822,10 +3895,22 @@ function focusKeepGoing(){const ws=WS[_activeGd.label];ws.focusOptOk=true;saveDr
 /* ---- v5.31 focus-mode controls (Boss 6 Dec, agreed 8 Dec): Sub, +Set / -Set, Drop, Free-session add ---- */
 /* ROS-205: Sub on the set screen until the exercise's first set is done - same list and same fresh prefill
    as the list view's Sub (pickSub / resetSub), so the two views can never disagree. */
-function focusToggleSub(){_focus.subOpen=!_focus.subOpen;renderFocus();}
+function focusToggleSub(){_focus.subOpen=!_focus.subOpen;renderFocus();if(_focus.subOpen){const b=document.querySelector&&document.querySelector('#focus .fc-body');if(b)b.scrollTop=0;}}
+function focusOnlyWarmDone(dl,ei){return WS[dl].ex[ei].sets.every((s,i)=>!s.done||['WARM-UP','FEELER'].includes(focusSetRole(dl,ei,i)));}
 function focusSub(name){
   const dl=_activeGd.label,ei=_focus.ei,ex=WS[dl].ex[ei];
-  if(ex.sets.some(s=>s.done))return;
+  if(ex.sets.some(s=>s.done)){
+    /* v5.36: machine taken after a set or two. In a Free session what he did stays logged under its own
+       name and the sub comes in as the next exercise. A planned day has fixed slots, so there it is only
+       possible while nothing but the warm-up is done. */
+    if(dl==='Free session'){
+      const at=addToFreeSession(name);if(at<0)return;
+      const cur=WS[dl].ex[ei];cur.sets=cur.sets.filter(s=>s.done||!s.added);cur.sets.forEach(s=>{if(!s.done){s.cut=true;s.w='';s.r='';}});
+      WS[dl].focusLast=at;_focus.subOpen=false;saveDraft(dl);
+      const n=WS[dl].ex[at].sets.findIndex(s=>!s.done&&!s.cut);focusGoTo(n>=0?{ei:at,si:n}:focusNextCursor(dl,at));renderFocus();return;
+    }
+    if(!focusOnlyWarmDone(dl,ei)||!confirm('Swap to '+name+'? The warm-up you logged is cleared.'))return;
+  }
   if(name===ex.origName)resetSub(dl,ei);else pickSub(dl,ei,name);
   _focus.subOpen=false;
   if(!_focus.open||!_activeGd||_activeGd.label!==dl)return;
@@ -3849,11 +3934,13 @@ function focusAddedTarget(dl,ei,idx){
     if(!(w>0)||!(r>0)||def.assistWeight)return{w:L.w,r:String(Math.max(1,(r||1)-1))};
     /* the added set sits after every planned set, so it is done at the weight of the set before it
        (a back-off, not the top set), with one fatigue step per set in between */
-    const pw=parseFloat(plannedLast&&plannedLast.w)>0?parseFloat(plannedLast.w):w;
+    let pw=parseFloat(plannedLast&&plannedLast.w)>0?parseFloat(plannedLast.w):w;
     const e=estimate1RM(w,r+(typeof L.rir==='number'?L.rir:1));
     const cap=e&&e.value?e.value*Math.pow(LIVE_FATIGUE_PER_SET,idx-li):0;
-    let n=0;for(let k=1;k<=30;k++){const q=estimate1RM(pw,k);if(q&&q.value<=cap+1e-6)n=k;else break;}
-    return{w:String(pw),r:String(Math.max(1,n-(isFailureSet(def,ex,idx)?0:1)))};
+    const keep=isFailureSet(def,ex,idx)?0:1,floor=Math.max(1,parseTargetRepRange(def.r).low-2);
+    let n=focusRepsAt(cap,pw)-keep;
+    for(let g=0;g<40&&n<floor;g++){const st=pw<=20?1:2.5;if(pw-st<=0)break;pw=Math.round((pw-st)*10)/10;n=focusRepsAt(cap,pw)-keep;}/* v5.36: lighter, never a 1-rep set */
+    return{w:String(pw),r:String(Math.max(1,n))};
   }
   if(eff==='bodyweight'){
     const curve=getFatigueCurve(def),at=i=>curve[i]!==undefined?curve[i]:curve[curve.length-1];
@@ -3867,6 +3954,7 @@ function focusAddSet(){
   ex.sets.splice(at,0,{w:'',r:'',pw:'',pr:'',done:false,isDrop:false,added:true});
   const t=focusAddedTarget(dl,ei,at);
   Object.assign(ex.sets[at],{w:t.w,r:t.r,pw:t.w,pr:t.r});
+  if(t.w&&!ex.sets.some(s=>!s.added&&!s.isDrop&&parseFloat(s.pw)>0))Object.assign(ex.sets[at],{cw:t.w,cr:t.r});/* v5.36: first-time exercise - the coach may still move it */
   if(_focus.phase==='set'&&_focus.si>=at)_focus.si++;
   saveDraft(dl);renderFocus();
 }
@@ -3902,16 +3990,35 @@ function focusDrop(){
 /* ROS-204: Free sessions can add the next exercise without leaving focus mode. */
 function focusFreeAddOpen(on){_focus.freeAdd=on;renderFocus();if(on)setTimeout(()=>{const i=document.getElementById('fc-free-q');if(i&&i.focus)i.focus();},30);}
 function focusFreeFilter(q){
-  const query=String(q||'').toLowerCase();
-  document.querySelectorAll('.fc-free-row').forEach(r=>{r.style.display=r.dataset.name.includes(query)?'flex':'none';});
+  /* v5.36: every word, any order ("press incline" finds Incline DB press) */
+  const words=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);
+  document.querySelectorAll('.fc-free-row').forEach(r=>{r.style.display=words.every(w=>r.dataset.name.includes(w))?'flex':'none';});
 }
 function focusFreeAdd(name){
   if(!adHocDay||adHocDay.label!=='Free session')return;
-  addToFreeSession(name);
-  const ws=WS['Free session'],ei=ws.ex.length-1;
+  const ei=addToFreeSession(name);
   _focus.freeAdd=false;
-  if(ei>=0&&ws.ex[ei].origName===name){ws.focusLast=ei;focusGoTo({ei,si:0});}
-  renderFocus();
+  if(ei>=0)focusResume(ei);else renderFocus();
+}
+/* v5.36: go to an exercise from inside focus mode - one just added, or one skipped earlier (skipping used
+   to be final unless he left for the list). All its sets done already: one more set. */
+function focusResume(ei){
+  const dl=_activeGd.label,ws=WS[dl],ex=ws.ex[ei];if(!ex)return;
+  ws.focusSkip=(ws.focusSkip||[]).filter(x=>x!==ei);ws.focusLast=ei;
+  if(!focusIsMust(dl,ei))ws.focusOptOk=true;
+  _focus.restArmed=false;_focus.freeAdd=false;
+  let si=ex.sets.findIndex(s=>!s.done&&!s.cut);
+  if(si<0){_focus.ei=ei;_focus.phase='done';focusAddSet();si=ex.sets.findIndex(s=>!s.done&&!s.cut);}
+  if(si>=0)focusGoTo({ei,si});
+  saveDraft(dl);renderFocus();
+}
+function focusUnfinished(dl){return WS[dl].ex.map((e,i)=>i).filter(i=>!WS[dl].ex[i].painStop&&WS[dl].ex[i].sets.some(s=>!s.done&&!s.cut));}
+function focusFreePicker(){
+  const inS=namesInSession('Free session');
+  return`<div class="fc-ex"><div class="fc-name" style="font-size:26px">ADD AN EXERCISE</div>
+    <input id="fc-free-q" class="genin" placeholder="Search exercises..." oninput="focusFreeFilter(this.value)" style="margin-top:14px;width:100%">
+    <div class="fc-free-list" style="max-height:52vh;overflow-y:auto;width:100%;text-align:left">${getFreeSessionExerciseList().map(e=>`<div class="free-ex-row fc-free-row" data-name="${escHtml(e.n.toLowerCase())}" onclick="focusFreeAdd('${e.n.replace(/'/g,"\\'")}')"><span>${escHtml(e.n)}</span><span style="color:var(--cyan);font-size:${inS.includes(e.n)?'11px':'18px'}">${inS.includes(e.n)?'IN SESSION':'+'}</span></div>`).join('')}</div></div>
+    <div class="fc-bottom"><button class="fc-ghost" onclick="${WS['Free session'].ex.length?'focusFreeAddOpen(false)':'closeFocus()'}">Cancel</button></div>`;
 }
 function focusFinish(){
   const dl=_activeGd.label,seq=_activeSeqIdx;
@@ -3951,17 +4058,18 @@ function renderFocus(){
     </div>`;
   let body='';
   const ph=_focus.phase;
-  if(ph==='done'){
-    const st=focusSessionStats(dl);
+  if(dl==='Free session'&&_focus.freeAdd){
+    body=focusFreePicker();
+  }else if(ph==='done'){
+    const st=focusSessionStats(dl),unf=focusUnfinished(dl),free=dl==='Free session';/* v5.36: a Free session ends when he says so */
     body=`<div class="fc-center">
-      <div class="fc-word" style="color:var(--grn)">DONE.</div>
-      <div class="fc-line">${coachLine('done',dl)}</div>
+      <div class="fc-word" style="color:var(--grn)">${free?'WHAT NEXT?':'DONE.'}</div>
+      <div class="fc-line">${free?'Add another exercise, or save and finish.':coachLine('done',dl)}</div>
       <div class="fc-stats"><div><b>${st.sets}</b><span>sets</span></div><div><b>${st.vol.toLocaleString()}</b><span>kg moved</span></div><div><b>${st.best.length}</b><span>new bests</span></div></div>
       ${st.best.length?`<div class="fc-sub">\u2605 ${st.best.map(escHtml).join(', ')}</div>`:''}
-      ${dl==='Free session'&&_focus.freeAdd?`<input id="fc-free-q" class="genin" placeholder="Search exercises..." oninput="focusFreeFilter(this.value)" style="margin-top:14px;width:100%">
-        <div class="fc-free-list" style="max-height:38vh;overflow-y:auto;width:100%;text-align:left">${getFreeSessionExerciseList().map(e=>`<div class="free-ex-row fc-free-row" data-name="${escHtml(e.n.toLowerCase())}" onclick="focusFreeAdd('${e.n.replace(/'/g,"\\'")}')"><span>${escHtml(e.n)}</span><span style="color:var(--cyan);font-size:18px">+</span></div>`).join('')}</div>`:''}
+      ${unf.length?`<div class="fc-choice" style="width:100%;margin-top:14px">${unf.map(ei=>`<button onclick="focusResume(${ei})">${escHtml(ws.ex[ei].chosenType||ws.ex[ei].name)}<span>not finished \u00B7 go back</span></button>`).join('')}</div>`:''}
     </div>
-    <div class="fc-bottom">${dl==='Free session'&&!_focus.freeAdd?`<button class="fc-done" style="background:var(--c2);color:var(--cyan)" onclick="focusFreeAddOpen(true)">+ ADD AN EXERCISE</button>`:''}${dl==='Free session'&&_focus.freeAdd?`<button class="fc-ghost" onclick="focusFreeAddOpen(false)">Cancel</button>`:''}<button class="fc-done" onclick="focusFinish()">SAVE &amp; FINISH</button>
+    <div class="fc-bottom">${dl==='Free session'?`<button class="fc-done" style="background:var(--c2);color:var(--cyan);margin-bottom:10px" onclick="focusFreeAddOpen(true)">+ ADD AN EXERCISE</button>`:''}<button class="fc-done" onclick="focusFinish()">SAVE &amp; FINISH</button>
       <button class="fc-ghost" onclick="closeFocus()">Review in the list first</button></div>`;
   }else if(ph==='mustdone'){
     const left=order.filter(ei=>!focusIsMust(dl,ei)&&ws.ex[ei].sets.some(s=>!s.done&&!s.cut)&&!skip.has(ei));
@@ -3994,7 +4102,7 @@ function renderFocus(){
     if(nxt&&!_focus.restArmed&&_focus.restOver)nextHtml=`<div class="fc-sub" style="color:var(--grn)">Minimum rest done \u00B7 rested <span id="fc-rested">${ws.lastSetAt?getElapsed(ws.lastSetAt):''}</span> \u00B7 go when you are ready</div>`+nextHtml;
     const st=vd?VERDICT_STYLE[vd.kind]||VERDICT_STYLE.logged:null;
     const eff=vd?getEffType(dl,vd.ei):null;
-    const showRIR=vd&&!vd.fail&&['hit','beat','close','miss','easy'].includes(vd.kind)&&(eff==='weight'||eff==='bodyweight');
+    const showRIR=vd&&!vd.fail&&(['hit','beat','close','miss','easy'].includes(vd.kind)||(vd.kind==='logged'&&vd.nextIdx>=0&&!(vd.target&&vd.target.w)))&&(eff==='weight'||eff==='bodyweight');
     const diffTxt=vd&&typeof vd.diff==='number'&&vd.kind!=='warm'?(vd.diff===0?'exactly on target':vd.diff>0?`${vd.diff} rep${vd.diff===1?'':'s'} over target`:`${-vd.diff} rep${vd.diff===-1?'':'s'} short`):'';
     const restOn=_focus.restArmed&&_restTimerEndAt&&_restTimerEndAt>Date.now();
     const rem=restOn?Math.max(0,(_restTimerEndAt-Date.now())/1000):0;
@@ -4008,7 +4116,8 @@ function renderFocus(){
       ${nextHtml}
     </div>
     <div class="fc-bottom">
-      <button class="fc-done" onclick="${restOn?'focusSkipRest()':'focusAdvance(false)'}">${restOn?'GO NOW':nxt?'NEXT SET':'FINISH'}</button>
+      <button class="fc-done" onclick="${restOn?'focusSkipRest()':'focusAdvance(false)'}">${restOn&&nxt?'GO NOW':nxt?'NEXT SET':dl==='Free session'?'WHAT NEXT?':'FINISH'}</button>
+      ${!nxt&&dl==='Free session'?`<button class="fc-ghost" style="color:var(--cyan);border-color:var(--cyan)" onclick="focusFreeAddOpen(true)">+ Add next exercise</button>`:''}
       ${restOn?`<button class="fc-ghost" onclick="focusMoreRest()">+30s rest</button>`:''}
       ${vd&&focusCanDrop(dl,vd.ei)?`<button class="fc-ghost" style="color:var(--cyan);border-color:var(--cyan)" onclick="focusDrop()">+ DROP SET (lighter, no rest)</button>`:''}
     </div>`;
@@ -4022,23 +4131,27 @@ function renderFocus(){
     const pr=Data.pr.get(getTrackName(dl,ei));
     const hist=getExHistory(getTrackName(dl,ei));const last=hist.length?hist[hist.length-1]:null;
     const needChoice=orig.inputType==='choice'&&!ex.chosenType;
-    const subList=SUBS[ex.origName]||[];
-    const canSub=!needChoice&&!set.isDrop&&!ex.sets.some(s=>s.done)&&(subList.length>0||ex.name!==ex.origName);
-    const subPanel=canSub&&_focus.subOpen?`<div class="fc-choice">${(ex.name!==ex.origName?[ex.origName]:[]).concat(subList.filter(n=>n!==ex.name)).map(n=>`<button onclick="focusSub('${n.replace(/'/g,"\\'")}')">${escHtml(n)}<span>${n===ex.origName?'back to the plan':escHtml(SUB_TYPE_OVERRIDE[n]?.wlabel||inferSubWlabel(n)||'')}</span></button>`).join('')}</div>`:'';
+    const inS=namesInSession(dl,ei),anyDone=ex.sets.some(s=>s.done);
+    const subList=(ex.name!==ex.origName?[ex.origName]:[]).concat(subOptionsFor(ex.origName)).filter((n,i,a)=>n!==ex.name&&!inS.includes(n)&&a.indexOf(n)===i);
+    const canSub=!needChoice&&orig.inputType!=='choice'&&!set.isDrop&&subList.length>0&&(!anyDone||dl==='Free session'||focusOnlyWarmDone(dl,ei));
+    const subPanel=canSub&&_focus.subOpen?`${anyDone&&dl==='Free session'?`<div class="fc-sub">Your logged sets stay under ${escHtml(name)}. The new one starts next.</div>`:''}<div class="fc-choice">${subList.map(n=>`<button onclick="focusSub('${n.replace(/'/g,"\\'")}')">${escHtml(n)}<span>${n===ex.origName&&dl!=='Free session'?'back to the plan':escHtml((findExDef(n)||{}).wlabel||'')}</span></button>`).join('')}</div>`:'';
     const stepper=(field,label)=>`<div class="fc-step"><button class="fc-pm" onclick="focusStep('${field}',-1)" aria-label="Less ${label}">\u2212</button>
         <div class="fc-num"><input id="fc-in-${field}" type="number" inputmode="decimal" value="${escHtml(String(set[field]||''))}" placeholder="${escHtml(String((_focus.target&&_focus.target[field])||'0'))}" oninput="focusInput('${field}',this.value)"><span>${label}</span></div>
         <button class="fc-pm" onclick="focusStep('${field}',1)" aria-label="More ${label}">+</button></div>`;
-    const cue=(def.nt||orig.nt||'').split(' \u00B7 ').filter(x=>!/superset|second half/i.test(x)).slice(0,2).join(' \u00B7 ');
+    const isSub=ex.name!==ex.origName&&!!findExDef(ex.name);/* v5.36: a sub never shows the original's cue */
+    const cue=(def.nt||(isSub?'':orig.nt)||'').split(' \u00B7 ').filter(x=>!/superset|second half|pick one below/i.test(x)&&(role==='TO FAILURE'||!/last set to failure/i.test(x))).slice(0,2).join(' \u00B7 ');
     body=`<div class="fc-ex">
       <div class="fc-badges">${orig.ss&&dl!=='Free session'?`<span class="fc-b cy">SUPERSET ${orig.ss}</span>`:''}${dl==='Free session'?'':focusIsMust(dl,ei)?'<span class="fc-b rd">MUST</span>':'<span class="fc-b">OPTIONAL</span>'}<span class="fc-b ${role==='TO FAILURE'?'rd':role==='TOP SET'?'gr':''}">${role}</span></div>
       <div class="fc-name">${escHtml(name)}</div>
       <div class="fc-setn">SET ${si+1} <span>OF ${Math.max(nonDrop,si+1)}</span></div>
-      <div class="fc-ladder">${ex.sets.map((st,i)=>`<div class="fc-lad${i===si?' cur':''}${st.done?' done':''}"><span>S${i+1}</span><b>${focusFmt(dl,ei,{w:st.w,r:st.r})}</b><i>${st.done?'\u2713':i===si?'\u25C0':''}</i></div>`).join('')}</div>
-      <div class="fc-meta">${pr?`\u2605 Best ${focusFmt(dl,ei,pr)}`:''}${last&&last.best?`${pr?' \u00B7 ':''}Last ${focusFmt(dl,ei,last.best)}`:''}${!pr&&!last?'First time \u2014 pick a weight you can do for the target with good form':''}</div>
+      <div class="fc-ladder">${ex.sets.map((st,i)=>st.cut&&!st.done?'':`<div class="fc-lad${i===si?' cur':''}${st.done?' done':''}"><span>S${i+1}</span><b>${focusFmt(dl,ei,{w:st.w,r:st.r})}</b><i>${st.done?'\u2713':i===si?'\u25C0':''}</i></div>`).join('')}</div>
+      <div class="fc-meta">${pr?`\u2605 Best ${focusFmt(dl,ei,pr)}`:''}${last&&last.best?`${pr?' \u00B7 ':''}Last ${focusFmt(dl,ei,last.best)}`:''}${!pr&&!last?escHtml(focusFirstTimeText(dl,ei)):''}</div>
     </div>
     ${needChoice?`<div class="fc-choice">${orig.choiceOptions.map(o=>`<button onclick="focusChoose('${o.name.replace(/'/g,"\\'")}')">${escHtml(o.name)}<span>${escHtml(o.r)}</span></button>`).join('')}</div>`
+    :subPanel?`<div class="fc-target"><div class="fc-target-l">SWAP FOR</div>${subPanel}</div>`/* v5.36: in place of the numbers - it used to open below DONE, off the bottom of the screen */
     :`<div class="fc-target">
-      <div class="fc-target-l">${_focus.target&&(_focus.target.w||_focus.target.r)?'TARGET':'LOG IT'}</div>
+      <div class="fc-target-l">${_focus.target&&(_focus.target.w||_focus.target.r)?'TARGET':'LOG IT'}${eff==='weight'&&def.wlabel?` <span style="letter-spacing:0;text-transform:none;font-weight:500;color:var(--mut)">\u00B7 ${escHtml(def.wlabel)}</span>`:''}</div>
+      <div id="fc-need" class="fc-cue" style="color:var(--amb)"></div>
       ${eff==='weight'?stepper('w','kg')+stepper('r','reps'):eff==='bodyweight'?((def.addKgOverTop||parseFloat(set.w)>0)?stepper('w','+kg')+stepper('r','reps'):stepper('r','reps')):eff==='seconds'?stepper('w','sec'):stepper('w','each side')}
       <div id="fc-retarget" class="fc-cue" style="color:var(--cyan)">${escHtml(_focus.retargetNote||'')}</div>
       ${cue?`<div class="fc-cue">${escHtml(cue)}</div>`:''}
@@ -4046,11 +4159,10 @@ function renderFocus(){
       ${role==='TOP SET'||role==='TO FAILURE'||eff==='bodyweight'?`<div class="fc-cue" style="color:var(--amb)">Breathe out on every rep \u00B7 stop when form slips, never grind or hold your breath</div>`:''}
     </div>`}
     <div class="fc-bottom">
-      ${needChoice?'':`<button id="fc-done" class="fc-done" onclick="focusDone()">DONE \u2713</button>`}
+      ${needChoice||subPanel?'':`<button id="fc-done" class="fc-done" onclick="focusDone()">DONE \u2713</button>`}
       ${_focus.msg?`<div class="fc-sub" style="color:var(--amb)">${escHtml(_focus.msg)}</div>`:''}
-      ${subPanel}
-      <div class="fc-row">${canSub?`<button class="fc-ghost" onclick="focusToggleSub()">${_focus.subOpen?'Close sub':'Sub'}</button>`:''}${set.isDrop?'':`<button class="fc-ghost" onclick="focusAddSet()">+ Set</button><button class="fc-ghost" onclick="focusCutSet()">\u2212 Set</button>`}</div>
-      <div class="fc-row"><button class="fc-ghost" onclick="focusSkipExercise()">Skip exercise</button><button class="fc-ghost fc-pain" onclick="focusPain()">\u26A0 Pain</button><button class="fc-ghost" onclick="closeFocus()">List</button></div>
+      ${subPanel?`<button class="fc-ghost" onclick="focusToggleSub()">Close sub</button>`:`<div class="fc-row">${canSub?`<button class="fc-ghost" onclick="focusToggleSub()">Sub</button>`:''}${set.isDrop?'':`<button class="fc-ghost" onclick="focusAddSet()">+ Set</button><button class="fc-ghost" onclick="focusCutSet()">\u2212 Set</button>`}${dl==='Free session'?`<button class="fc-ghost" onclick="focusFreeAddOpen(true)" style="white-space:nowrap;padding-left:4px;padding-right:4px">+ Exercise</button>`:''}</div>
+      <div class="fc-row"><button class="fc-ghost" onclick="focusSkipExercise()">Skip exercise</button><button class="fc-ghost fc-pain" onclick="focusPain()">\u26A0 Pain</button><button class="fc-ghost" onclick="closeFocus()">List</button></div>`}
     </div>`;
   }
   el.innerHTML=top+`<div class="fc-body">${body}</div>`+(_focus.goFlash?`<div class="fc-go">${coachLine('go',dl)}</div>`:'');
@@ -4095,7 +4207,8 @@ function renderToday(){
     const exDone=hw.ex.filter(e=>e.sets.length&&e.sets.every(st=>st.done||st.cut)).length;
     const started=hw.ex.some(e=>e.sets.some(st=>st.done));
     const estMin=Math.round(6+gd.ex.reduce((a,e)=>{const h=(e.inputType==='weight'?e.s-1:e.s);return a+(e.inputType==='weight'?(e.compound===false?1:1.5):0)+h*(e.compound===false?(e.ss?1.6:2.25):3.5);},0));
-    if(gd.ex.length)heroHtml=`<button class="hero-go" onclick="openFocus()"><span>${started?'RESUME':'START'} ${escHtml(gd.label.toUpperCase())}<small>${started?`${exDone} of ${gd.ex.length} exercises done`:`${gd.ex.length} exercises \u00B7 ~${estMin} min \u00B7 one set at a time`}</small></span><b>\u25B6</b></button>`;
+    if(gd.label==='Free session'&&!gd.ex.length)heroHtml=`<button class="hero-go" onclick="openFocus()"><span>START FREE SESSION<small>pick your first exercise</small></span><b>\u25B6</b></button>`;
+    else if(gd.ex.length)heroHtml=`<button class="hero-go" onclick="openFocus()"><span>${started?'RESUME':'START'} ${escHtml(gd.label.toUpperCase())}<small>${started?`${exDone} of ${gd.ex.length} exercises done`:`${gd.ex.length} exercise${gd.ex.length===1?'':'s'} \u00B7 ~${estMin} min \u00B7 one set at a time`}</small></span><b>\u25B6</b></button>`;
   }else{_activeGd=null;if(_focus.open){_focus.open=false;clearInterval(_focus.tick);focusWake(false);document.body.classList.remove('focus-on');const fe=document.getElementById('focus');if(fe)fe.style.display='none';}}
 
   /* Real request from Boss: "a welcome card saying what can we hit today and relevant info for
@@ -4356,8 +4469,11 @@ function renderToday(){
       const isChoice=orig.inputType==='choice';
       const chosenOpt=resolveChosenOpt(orig,ex);
       const trackName=chosenOpt?ex.chosenType:ex.name;
-      const lx=last?.exercises?.find(l=>l.name===trackName);
-      const subOverride=(!chosenOpt&&ex.name!==ex.origName)?SUB_TYPE_OVERRIDE[ex.name]:null;
+      /* v5.36: "Last" is the latest time he did it on ANY day - the targets and focus mode already use that,
+         while this card quoted the last session with this day's name (100x3 here, 90x5 in focus mode) */
+      const lxDay=last?.exercises?.find(l=>l.name===trackName),lxAny=getExHistory(trackName).slice(-1)[0];
+      const lx=lxAny&&!(last&&last.date>=lxAny.date)?null:lxDay;
+      const subOverride=chosenOpt?null:subDefOf(ex);
       const subWlabel=subOverride?.wlabel||((!chosenOpt&&ex.name!==ex.origName)?inferSubWlabel(ex.name):null);
       /* Review fix (round 7): delegates to the shared getEffType helper instead of keeping a
          second, independent copy of the choice/substitution-fallback resolution inline here -
@@ -4391,7 +4507,7 @@ function renderToday(){
       }
       const isSubbed=ex.name!==ex.origName;
       const subOpen=ws.subOpen===ei;
-      const subs=SUBS[ex.origName]||[];
+      const subs=subOptionsFor(ex.origName).filter(n=>n!==ex.name&&!namesInSession(gd.label,ei).includes(n));
       const cid='ci'+ei;
       const prData=Data.pr.get(trackName);
       const contextParts=[];
@@ -4665,8 +4781,7 @@ function startFreeSession(forceReset){
   const existing=WS['Free session'];
   const canResume=!forceReset&&existing&&existing._forDate===todayKey()&&existing.ex&&existing.ex.length>0;
   if(canResume){
-    adHocDay={label:'Free session',focus:'Your combo today',time:'',
-      ex:existing.ex.map(e=>({...(getFreeSessionExerciseList().find(d=>d.n===e.origName)||{n:e.origName,s:e.sets.length,inputType:'weight'}),priority:'must'}))};
+    adHocDay=rebuildFreeSessionDay(existing);/* v5.36: same rebuild as reopening the app - this copy still marked every card MUST */
   }else{
     adHocDay={label:'Free session',focus:'Your combo today',time:'',ex:[]};
     WS['Free session']={ex:[],subOpen:null,note:'',painNote:'',startAt:Date.now(),lastSetAt:null,_forDate:todayKey()};
@@ -4763,22 +4878,26 @@ function getFreeSessionExerciseList(){
   return list.sort((a,b)=>a.n.localeCompare(b.n));
 }
 function addToFreeSession(name){
-  if(!adHocDay||adHocDay.label!=='Free session')return;
+  if(!adHocDay||adHocDay.label!=='Free session')return -1;
   const def=getFreeSessionExerciseList().find(e=>e.n===name);
-  if(!def)return;
+  if(!def)return -1;
+  /* v5.36: already in the session - go to that one, never a second copy (its history would only count once) */
+  const have=namesInSession('Free session').indexOf(name);
+  if(have>=0)return have;
   /* Real gap found via live-use: an exercise YOU chose to add here got auto-tagged MUST,
      which means nothing in a self-curated session — no structured day to be "due" against.
      No priority here at all; see the matching gd.label==='Free session' gate at save time. */
   adHocDay.ex.push({...def,priority:undefined});
-  const pSubs=lsG('persisted_subs')||{};
-  const trackN=pSubs[def.n]||def.n;
-  const prefill=getPrefillSets(def,trackN,def.s||3);
+  /* v5.36: you get the exercise you tapped. The saved plan subs used to be applied here too, so tapping
+     "Bench press" silently added Machine chest press (13 of Boss's exercises did this). */
+  const prefill=getPrefillSets(def,def.n,def.s||3);
   WS['Free session'].ex.push({
-    name:trackN,origName:def.n,chosenType:null,
+    name:def.n,origName:def.n,chosenType:null,
     sets:prefilledSets(prefill,def.s||3)
   });
   saveDraft('Free session');
   renderToday();
+  return WS['Free session'].ex.length-1;
 }
 function filterFreeExList(q){
   const query=q.toLowerCase();
@@ -4796,8 +4915,17 @@ function rebuildFreeSessionDay(state){
 }
 function removeFromFreeSession(ei){
   if(!adHocDay||adHocDay.label!=='Free session')return;
+  const ws=WS['Free session'],gone=ws.ex[ei];
+  if(gone&&gone.sets.some(s=>s.done)&&!confirm('Remove '+gone.name+' and the sets you logged for it?'))return;
   adHocDay.ex.splice(ei,1);
-  WS['Free session'].ex.splice(ei,1);
+  ws.ex.splice(ei,1);
+  /* v5.36: focus mode and the open panels remember exercises by position - close the gap, or the next
+     exercise inherits the removed one's "skipped" mark and is silently never served */
+  const mv=i=>i===ei?null:i>ei?i-1:i;
+  if(ws.focusSkip)ws.focusSkip=ws.focusSkip.map(mv).filter(i=>i!==null);
+  if(typeof ws.focusLast==='number'){const m=mv(ws.focusLast);if(m===null)delete ws.focusLast;else ws.focusLast=m;}
+  if(ws.openDone)ws.openDone=Object.fromEntries(Object.entries(ws.openDone).map(([k,v])=>[mv(+k),v]).filter(([k])=>k!==null));
+  ws.subOpen=null;ws.infoOpen=null;
   saveDraft('Free session');
   renderToday();
 }
@@ -6272,7 +6400,7 @@ function getTopSetIdx(ex,effType){
   const assist=!!findExDef(ex.name)?.assistWeight;
   let topIdx=-1,topW=assist?Infinity:-1;
   sets.forEach((s,i)=>{
-    if(s.isDrop)return;
+    if(s.isDrop||s.added)return;/* v5.36: +Set on a first-time exercise made the added set the "top", so the real sets read WARM-UP */
     const w=parseFloat(s.pw);
     if(!isNaN(w)&&(assist?w<topW:w>topW)){topW=w;topIdx=i;}
   });
@@ -6615,8 +6743,16 @@ function getPrefillSets(orig,trackName,numSets){
   const normalHist=hist.filter(h=>!wasAmberDay(h.date));
   const base=normalHist.length?normalHist[normalHist.length-1]:hist[hist.length-1];
   const lastBest=base?base.best:null;
-  if(!lastBest||orig.inputType==='seconds'||orig.inputType==='reps_each')return null;
+  if(!lastBest)return null;
   const amber=isAmberActiveToday();
+  /* v5.36: timed and per-side work came in as "? s" even with history. Same call as getSuggestion's text
+     (5s more, or 1 more a side), then down the fatigue curve the live coach uses. */
+  if(orig.inputType==='seconds'||orig.inputType==='reps_each'){
+    const last=parseFloat(lastBest.w);if(!(last>0))return null;
+    const sec=orig.inputType==='seconds',c=getFatigueCurve(orig),top=(last+(sec?5:1))*(amber?0.8:1);
+    return Array.from({length:amber?Math.max(1,numSets-1):numSets},(_,i)=>{const v=top*(c[i]!==undefined?c[i]:c[c.length-1]);
+      return{w:String(sec?Math.max(5,Math.round(v/5)*5):Math.max(1,Math.round(v))),r:''};});
+  }
   /* Trims the LAST set rather than deleting the row outright - the row stays visible (and
      usable if he adds a number himself) but comes in blank rather than prescribed, reading as
      "not asked for today" without forcing anything. */
